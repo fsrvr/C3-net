@@ -1,11 +1,13 @@
 # C3-net
 
-Minimal Wi-Fi penetration-testing firmware in pure C for the **ESP32-C3 SuperMini** with a 128x64 I2C OLED and three buttons. It is inspired by Bruce firmware but trimmed down to a small set of Wi-Fi attack tools.
+https://github.com/fsrvr/C3-net
+
+Minimal Wi-Fi penetration-testing firmware written in pure C for the **ESP32-C3 SuperMini** with a 128x64 I2C OLED and three buttons. It is inspired by Bruce firmware and trimmed down to a focused set of Wi-Fi tools with animated OLED UI.
 
 ## Hardware
 
 - ESP32-C3 SuperMini (4 MB flash, ESP-IDF target `esp32c3`)
-- SSD1306 128x64 OLED over I2C, address `0x3C`
+- SSD1306 128x64 OLED over I2C at address `0x3C`
   - Auto-detects the I2C SDA/SCL pins on boot, including all ESP32-C3 GPIO pairs
   - Verified on this build: `SDA=GPIO8`, `SCL=GPIO9`
 - Three active-low buttons wired to GND:
@@ -17,8 +19,26 @@ Minimal Wi-Fi penetration-testing firmware in pure C for the **ESP32-C3 SuperMin
 ## Controls
 
 - `UP` / `DOWN`: move through menus and lists
-- `SELECT`: open an app, start an attack, or toggle pause/deauth in an attack screen
-- Long-press `SELECT` (700 ms): leave the current app and return to the home menu
+- `SELECT`: open an app/item, start an attack, or toggle/cycle in attack screens
+- Long-press `SELECT` (700 ms): leave the current app and return to the menu
+- In the Evil Portal submenu, long-press `SELECT` returns to the main menu
+
+## UI and Animations
+
+- Stylized splash logo **C3-nEt** with larger middle letters (`nE`) inside an animated oval outline, orbiting dot, pop-in letters, subtitle, and progress bar
+- Animated home menu with an eased, bouncy sliding highlight that wipes between selected items
+- Attack screens use animations: sliding/deauth skull arcs, beacon channel map and counter, padlock open/close, blinking captured-credential indicator, and bouncing site badge in Evil Portal
+
+## Menu Structure
+
+```text
+C3-net v2.0.0
+├── Deauth
+├── Beacon Flood
+└── Evil Portal
+    ├── Rogue AP
+    └── Evil Portal
+```
 
 ## Features
 
@@ -35,28 +55,42 @@ Minimal Wi-Fi penetration-testing firmware in pure C for the **ESP32-C3 SuperMin
 - Animated screen with a frame counter, current SSID, live channel map, and error indicator
 - `SELECT` toggles pause
 
-### Evil Twin (baseline feature)
-- Scans for target access points and lets the user pick one
-- Clones the target SSID as an open AP on the same channel
+### Evil Portal (submenu)
+#### Rogue AP
+- Formerly named Evil Twin
+- Scans for target access points and lets the user pick one; `SELECT` on an empty result list rescans
+- Clones the target SSID as an open AP on the same channel (uses `Free WiFi` if the target SSID is hidden/empty)
 - Starts a captive portal on `192.168.4.1`:
+  - DHCP server offers `192.168.4.1` as DNS to clients, alongside the DHCP captive-portal URI option
   - DNS server on UDP 53 resolves every query to `192.168.4.1`
   - HTTP server on TCP 80 serves a generic Wi-Fi login page and captures `user`/`pass` form posts
-- Optionally runs a deauth task against the original AP to push clients onto the twin
-- Displays captured credentials, client count, DNS/HTTP status, and an animated padlock
+- Runs a deauth task against the original AP to push clients onto the twin
+- Shows captured credentials, client count, and an animated padlock; `SELECT` toggles deauth
 
-## Baseline Status
+#### Evil Portal
+- Normal open evil AP with a selectable/custom SSID:
+  - Preset names: `Free WiFi`, `Google Guest`, `Starbucks WiFi`, `Airport WiFi`, `Hotel Guest`, `Instagram`, `Facebook`
+  - `Custom...` opens an on-screen character picker (`UP`/`DOWN` choose, `SELECT` add, `DEL`/`OK` actions) to enter any SSID up to 32 characters
+- Pick a phishing page template that mimics a real login page:
+  - Google
+  - Yahoo
+  - Instagram
+  - Facebook
+- Starts the open AP on channel 6 with DHCP captive-DNS configuration, DNS hijack, and HTTP server
+- Captures submitted username/email/phone and password from every template
+- Live attack screen shows SSID, chosen site, client count, captured credential count, DNS/HTTP status, captured user/pass, and a bouncing site badge
+- `SELECT` cycles the live page template between Google/Yahoo/Instagram/Facebook
 
-All three baseline applications build and flash successfully on ESP-IDF v6.1.1. A hardware self-test confirmed:
+## Captive Portal Backend
 
-- OLED found at `SDA=GPIO8 SCL=GPIO9 addr=0x3C`
-- Wi-Fi station scan returns APs
-- Raw deauthentication TX returns `ESP_OK`
-- Raw beacon TX returns `ESP_OK`
-- Captive portal DNS and HTTP servers come up
+- DNS hijack on UDP 53: replies to A queries with `192.168.4.1`
+- HTTP server on TCP 80: serves the selected login page on GET requests and parses `application/x-www-form-urlencoded` POSTs to `/login` for fields `user` and `pass`
+- Captured credentials are kept in RAM and displayed on the OLED (also logged over serial)
+- DHCP server is configured to offer `192.168.4.1` as DNS so victims' DNS requests hit the portal
 
 ## Important: patched `libnet80211.a`
 
-ESP-IDF v6.1.1 ships a closed-source Wi-Fi driver that rejects raw deauthentication frames in `ieee80211_raw_frame_sanity_check` with `ESP_ERR_INVALID_ARG` (`unsupport frame type: 0c0`). To allow Deauth and Evil Twin to transmit deauthentication frames on the ESP32-C3, the project links a patched copy of the driver's `libnet80211.a`:
+ESP-IDF v6.1.1 rejects raw deauthentication frames in the closed-source Wi-Fi driver via `ieee80211_raw_frame_sanity_check` with `ESP_ERR_INVALID_ARG` (`unsupport frame type: 0c0`). To allow Deauth and Rogue AP to transmit deauthentication frames on the ESP32-C3, the project links a patched copy of the driver archive:
 
 - `libs/libnet80211_patched.a` is a copy of `/opt/esp-idf/components/esp_wifi/lib/esp32c3/libnet80211.a` with `ieee80211_raw_frame_sanity_check` patched to immediately return `0`
 - `main/CMakeLists.txt` links it with `--whole-archive` so its objects resolve before the stock archive
@@ -65,7 +99,7 @@ ESP-IDF v6.1.1 ships a closed-source Wi-Fi driver that rejects raw deauthenticat
   ```bash
   python3 tools/patch_wifi_lib.py
   ```
-- Note that `main/CMakeLists.txt` currently references the patched archive by absolute path (`/home/fxn/net/bruce-c3/libs/libnet80211_patched.a`); adjust this path if the repository is cloned elsewhere
+- Note that `main/CMakeLists.txt` references the patched archive by absolute path (`/home/fxn/net/bruce-c3/libs/libnet80211_patched.a`); adjust this path if the repository is cloned elsewhere
 
 ## Build and Flash
 
@@ -89,10 +123,20 @@ Project configuration:
 - Main task stack: 8192 bytes
 - FreeRTOS tick: 1000 Hz
 
+## Verification
+
+On hardware with ESP-IDF v6.1.1:
+
+- OLED detected at `SDA=GPIO8 SCL=GPIO9 addr=0x3C`
+- Raw deauth TX returns `ESP_OK` and beacon TX returns `ESP_OK` with the patched driver archive
+- Evil Portal flow tested end-to-end on-device: starting AP, serving Google/Yahoo/Instagram pages, switching templates, and capturing a POSTed `user`/`pass` credential
+- Rogue AP tested on-device: scanning, starting the cloned AP, and serving the captive portal page
+- Captive portal DNS and HTTP servers start and stop cleanly
+
 ## Project Layout
 
 ```text
-bruce-c3/
+bruce-c3/                          # GitHub repository: C3-net
 ├── CMakeLists.txt
 ├── partitions.csv
 ├── sdkconfig.defaults
@@ -102,24 +146,25 @@ bruce-c3/
 ├── tools/
 │   └── patch_wifi_lib.py          # regenerates the patched archive
 └── main/
-    ├── main.c                     # boot, splash, menu loop
-    ├── config.h                   # pins, button timing, branding
+    ├── main.c                     # boot, C3-nEt splash, animated menu tree
+    ├── config.h                   # pins, button timing, branding (C3-net v2.0.0)
     ├── display/
     │   ├── ssd1306.c/.h           # OLED driver with I2C pin auto-probe
     │   └── font5x7.c/.h           # 5x7 ASCII font
     ├── input/
     │   └── buttons.c/.h           # debounced short/long events
     ├── ui/
-    │   └── ui.c/.h                # headers, footers, big text, bitmaps, arcs
+    │   └── ui.c/.h                # headers, footers, big/scaled text, bitmaps, arcs/ellipses
     └── apps/
         ├── app.h                  # application interface
-        ├── wifi_common.c/.h       # Wi-Fi init, mode switching, AP config, scan
+        ├── wifi_common.c/.h       # Wi-Fi init, mode switching, AP config, captive DHCP DNS, scan
         ├── wifi_raw.c/.h          # 802.11 deauth/beacon builders + raw TX
         ├── ap_list.c/.h           # AP scan list rendering and selection
         ├── deauth.c               # Deauth app
         ├── beacon_flood.c         # Beacon Flood app
-        ├── evil_twin.c            # Evil Twin app
-        └── evil_portal.c/.h       # DNS hijack + HTTP credential capture portal
+        ├── rogue_ap.c             # Rogue AP app (formerly Evil Twin)
+        ├── evil_portal.c/.h       # DNS hijack + HTTP captive portal and page templates
+        └── evil_portal_app.c      # Evil Portal app (SSID picker/custom entry + site picker + attack UI)
 ```
 
 ## Usage Notes

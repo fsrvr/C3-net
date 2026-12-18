@@ -96,3 +96,61 @@ void ui_arc(int cx, int cy, int r, int start_deg, int end_deg)
         ssd1306_set_pixel(x, y, true);
     }
 }
+
+void ui_ellipse_arc(int cx, int cy, int rx, int ry, float start_deg, float end_deg)
+{
+    const float pi = 3.14159265f;
+    if (end_deg <= start_deg) {
+        return;
+    }
+    float a0 = start_deg * pi / 180.0f;
+    float a1 = end_deg * pi / 180.0f;
+    float step = 0.018f;
+    int prev_x = 0, prev_y = 0;
+    bool have_prev = false;
+    for (float a = a0; a <= a1; a += step) {
+        int x = cx + (int)(cosf(a) * (float)rx);
+        int y = cy + (int)(sinf(a) * (float)ry);
+        ssd1306_set_pixel(x, y, true);
+        if (have_prev) {
+            int dx = x - prev_x;
+            int dy = y - prev_y;
+            if (dx > 1 || dx < -1 || dy > 1 || dy < -1) {
+                int steps = (dx > dy ? dx : dy);
+                if (steps < 0) {
+                    steps = -steps;
+                }
+                for (int s = 1; s < steps; s++) {
+                    ssd1306_set_pixel(prev_x + (dx * s) / steps, prev_y + (dy * s) / steps, true);
+                }
+            }
+        }
+        prev_x = x;
+        prev_y = y;
+        have_prev = true;
+    }
+}
+
+void ui_ellipse(int cx, int cy, int rx, int ry)
+{
+    ui_ellipse_arc(cx, cy, rx, ry, 0.0f, 360.0f);
+}
+
+void ui_draw_scaled_char(int x, int y, char c, int scale, bool on)
+{
+    if (scale < 1) {
+        scale = 1;
+    }
+    unsigned char u = (unsigned char)c;
+    if (u < 0x20 || u > 0x7E) {
+        u = '?';
+    }
+    const uint8_t *glyph = font5x7[u - 0x20];
+    for (int col = 0; col < 5; col++) {
+        for (int row = 0; row < 7; row++) {
+            if ((glyph[col] >> row) & 1) {
+                ssd1306_fill_rect(x + col * scale, y + row * scale, scale, scale, on);
+            }
+        }
+    }
+}

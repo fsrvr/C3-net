@@ -11,7 +11,8 @@ idf_component_register(
         "apps/evil_portal.c"
         "apps/deauth.c"
         "apps/beacon_flood.c"
-        "apps/evil_twin.c"
+        "apps/rogue_ap.c"
+        "apps/evil_portal_app.c"
     INCLUDE_DIRS
         "."
         "display"

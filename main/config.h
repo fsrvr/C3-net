@@ -14,5 +14,5 @@
 #define BTN_DEBOUNCE_MS 25
 #define BTN_LONG_MS 700
 
-#define BRUCE_NAME "BRUCE-C3"
-#define BRUCE_VERSION "1.0.0"
+#define BRUCE_NAME "C3-net"
+#define BRUCE_VERSION "2.0.0"

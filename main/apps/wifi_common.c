@@ -4,6 +4,7 @@
 #include "esp_event.h"
 #include "esp_log.h"
 #include <string.h>
+#include <stdio.h>
 
 static const char *TAG = "wifi_common";
 static bool s_inited;
@@ -99,6 +100,47 @@ esp_err_t wifi_ap_configure(const char *ssid, uint8_t channel, bool hidden)
     ap.ap.beacon_interval = 100;
 
     return esp_wifi_set_config(WIFI_IF_AP, &ap);
+}
+
+esp_err_t wifi_ap_enable_captive_portal(void)
+{
+    esp_netif_t *ap = esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
+    if (!ap) {
+        return ESP_ERR_NOT_FOUND;
+    }
+
+    esp_netif_ip_info_t ip;
+    esp_err_t err = esp_netif_get_ip_info(ap, &ip);
+    if (err != ESP_OK) {
+        return err;
+    }
+
+    esp_netif_dns_info_t dns;
+    memset(&dns, 0, sizeof(dns));
+    dns.ip.type = ESP_IPADDR_TYPE_V4;
+    dns.ip.u_addr.ip4.addr = ip.ip.addr;
+
+    uint8_t offer = 0x02;
+
+    esp_netif_dhcps_stop(ap);
+    err = esp_netif_dhcps_option(ap, ESP_NETIF_OP_SET, ESP_NETIF_DOMAIN_NAME_SERVER, &offer, sizeof(offer));
+    if (err == ESP_OK) {
+        err = esp_netif_set_dns_info(ap, ESP_NETIF_DNS_MAIN, &dns);
+    }
+
+    const uint8_t *o = (const uint8_t *)&ip.ip.addr;
+    char uri[32];
+    snprintf(uri, sizeof(uri), "http://%u.%u.%u.%u", o[0], o[1], o[2], o[3]);
+    esp_netif_dhcps_option(ap, ESP_NETIF_OP_SET, ESP_NETIF_CAPTIVEPORTAL_URI, uri, (uint32_t)strlen(uri));
+
+    esp_err_t start_err = esp_netif_dhcps_start(ap);
+    if (err == ESP_OK) {
+        err = start_err;
+    }
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "captive dhcp config failed: %s", esp_err_to_name(err));
+    }
+    return err;
 }
 
 int wifi_scan_aps(wifi_ap_record_t *out, int max)
