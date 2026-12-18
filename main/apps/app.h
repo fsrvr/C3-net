@@ -1,0 +1,14 @@
+#pragma once
+#include "input/buttons.h"
+
+typedef struct app {
+    const char *name;
+    void (*enter)(void);
+    void (*leave)(void);
+    void (*event)(btn_event_t evt);
+    void (*tick)(void);
+} app_t;
+
+extern const app_t app_deauth;
+extern const app_t app_beacon_flood;
+extern const app_t app_evil_twin;

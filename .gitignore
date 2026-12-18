@@ -1,0 +1,9 @@
+build/
+*.bin
+*.elf
+*.map
+*.o
+*.d
+*.a.tmp
+sdkconfig.old
+.git/
