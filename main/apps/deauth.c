@@ -149,7 +149,7 @@ static void draw_attack(void)
     int clients = s_client_count;
 
     ssd1306_clear();
-    ui_header("DEAUTH ATTACK");
+    ui_header("Deauth Attack");
 
     ui_draw_bitmap16(4, 20, s_skull, false);
     if ((s_phase % 12) < 2) {
@@ -173,11 +173,11 @@ static void draw_attack(void)
     ui_text(34, 44, line);
 
     if (s_paused && ((s_phase % 2) == 0)) {
-        ssd1306_fill_rect(22, 27, 84, 11, true);
-        ui_text_inv(28, 29, 72, "PAUSED");
+        ui_fill_round_rect(34, 26, 60, 11);
+        ui_center(28, "PAUSED");
     }
 
-    ui_footer("OK:pause hold:back");
+    ui_footer_back("OK:pause");
     ssd1306_flush();
 }
 
@@ -240,12 +240,13 @@ static void on_enter(void)
     ssd1306_clear();
     ui_header("Deauth");
     ui_center(28, "Scanning...");
+    ui_footer_back("wait...");
     ssd1306_flush();
 
     wifi_switch_mode(WIFI_MODE_STA);
     s_ap_count = ap_list_scan(s_aps, AP_LIST_MAX);
     buttons_flush();
-    ap_list_draw("Deauth: pick AP", s_aps, s_ap_count, s_top, s_sel);
+    ap_list_draw("Deauth", s_aps, s_ap_count, s_top, s_sel);
 }
 
 static void on_leave(void)
@@ -277,7 +278,7 @@ static void on_event(btn_event_t evt)
         } else if (s_sel >= s_top + AP_LIST_ROWS) {
             s_top = s_sel - AP_LIST_ROWS + 1;
         }
-        ap_list_draw("Deauth: pick AP", s_aps, s_ap_count, s_top, s_sel);
+        ap_list_draw("Deauth", s_aps, s_ap_count, s_top, s_sel);
     } else {
         if (evt == BTN_EVT_SELECT) {
             s_paused = !s_paused;

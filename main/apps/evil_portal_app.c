@@ -67,22 +67,22 @@ static void draw_name(void)
 {
     ssd1306_clear();
     ui_header("Evil Portal");
-    ui_text(2, 11, "Pick AP name");
+    ui_text(4, 12, "Pick AP name");
 
     for (int r = 0; r < VIS_ROWS; r++) {
         int idx = s_name_top + r;
         if (idx >= PRESET_COUNT) {
             break;
         }
-        int y = 20 + r * 9;
+        int y = 21 + r * 8;
         if (idx == s_name_sel) {
-            ssd1306_fill_rect(0, y, OLED_WIDTH, 8, true);
-            ssd1306_draw_text(2, y, s_ssid_presets[idx], false);
+            ui_fill_round_rect(2, y, OLED_WIDTH - 4, 8);
+            ssd1306_draw_text(4, y, s_ssid_presets[idx], false);
         } else {
-            ssd1306_draw_text(2, y, s_ssid_presets[idx], true);
+            ssd1306_draw_text(4, y, s_ssid_presets[idx], true);
         }
     }
-    ui_footer("OK:pick hold:back");
+    ui_footer_back("OK:pick");
     ssd1306_flush();
 }
 
@@ -90,18 +90,18 @@ static void draw_site(void)
 {
     ssd1306_clear();
     ui_header("Evil Portal");
-    ui_text(2, 11, "Pick login page");
+    ui_text(4, 12, "Pick login page");
 
     for (int r = 0; r < PORTAL_SITE_COUNT; r++) {
-        int y = 20 + r * 9;
+        int y = 21 + r * 8;
         if (r == s_site_sel) {
-            ssd1306_fill_rect(0, y, OLED_WIDTH, 8, true);
-            ssd1306_draw_text(2, y, s_site_names[r], false);
+            ui_fill_round_rect(2, y, OLED_WIDTH - 4, 8);
+            ssd1306_draw_text(4, y, s_site_names[r], false);
         } else {
-            ssd1306_draw_text(2, y, s_site_names[r], true);
+            ssd1306_draw_text(4, y, s_site_names[r], true);
         }
     }
-    ui_footer("OK:start hold:back");
+    ui_footer_back("OK:start");
     ssd1306_flush();
 }
 
@@ -113,7 +113,7 @@ static void draw_custom(void)
     ssd1306_clear();
     ui_header("Custom AP Name");
 
-    ssd1306_draw_rect(2, 12, 124, 11, true);
+    ui_draw_round_rect(2, 12, 124, 11);
     if (s_custom_len <= 19) {
         memcpy(view, s_custom, (size_t)s_custom_len);
         view[s_custom_len] = '\0';
@@ -128,31 +128,31 @@ static void draw_custom(void)
     }
 
     snprintf(hint, sizeof(hint), "UP/DN OK:add L:%d", s_custom_len);
-    ui_text(2, 25, hint);
+    ui_text(4, 25, hint);
 
+    ui_draw_round_rect(44, 33, 40, 17);
     if (s_key_idx < CHARSET_LEN) {
         char ch = s_charset[s_key_idx];
         if (ch == ' ') {
-            ui_big_center(36, "SPC");
+            ui_center(38, "SPC");
         } else {
-            int x = (OLED_WIDTH - 10) / 2;
-            ui_draw_scaled_char(x, 36, ch, 2, true);
+            ui_draw_scaled_char(59, 34, ch, 2, true);
         }
     } else if (s_key_idx == KEY_DEL) {
-        ui_big_center(36, "DEL");
+        ui_center(38, "DEL");
     } else {
-        ui_big_center(36, "OK");
+        ui_center(38, "OK");
     }
 
-    ui_footer("hold:back");
+    ui_footer_back("");
     ssd1306_flush();
 }
 
 static void draw_run(void)
 {
-    char line[48];
-    char user[33] = {0};
-    char pass[33] = {0};
+    char line[96];
+    char user[65] = {0};
+    char pass[65] = {0};
     bool dns_up = false;
     bool http_up = false;
     int creds = portal_cred_count();
@@ -169,46 +169,51 @@ static void draw_run(void)
     }
 
     ssd1306_clear();
-    ui_header("EVIL PORTAL");
+    ui_header("Evil Portal");
 
     const char *site_name = portal_site_name(s_site_active);
-    ssd1306_draw_text(OLED_WIDTH - ssd1306_text_width(site_name) - 2, 2, site_name, false);
+    ssd1306_draw_text(OLED_WIDTH - ssd1306_text_width(site_name) - 2, 2, site_name, true);
 
-    snprintf(line, sizeof(line), "SSID:%.14s", s_ssid);
-    ui_text(0, 11, line);
+    snprintf(line, sizeof(line), "SSID:%.15s", s_ssid);
+    ui_text(2, 11, line);
 
     snprintf(line, sizeof(line), "Site:%.9s Cli:%d", site_name, clients);
-    ui_text(0, 19, line);
+    ui_text(2, 19, line);
 
-    snprintf(line, sizeof(line), "Cred:%d %s", creds, (dns_up && http_up) ? "Ready" : "Starting");
-    ui_text(0, 27, line);
+    snprintf(line, sizeof(line), "Cred:%d", creds);
+    ui_text(2, 27, line);
+
+    const char *status = (dns_up && http_up) ? "Ready" : "Starting";
+    int sw = ssd1306_text_width(status) + 8;
+    int sx = OLED_WIDTH - 2 - sw;
+    ui_draw_round_rect(sx, 26, sw, 9);
+    ssd1306_draw_text(sx + 4, 27, status, true);
 
     int bob = (s_phase % 4 < 2) ? 0 : 1;
     int bx = 3;
-    int by = 36 + bob;
+    int by = 35 + bob;
     char glyph = s_site_glyphs[s_site_active % PORTAL_SITE_COUNT];
     if (creds > 0 && (s_phase % 2 == 0)) {
-        ssd1306_fill_rect(bx, by, 17, 17, true);
+        ui_fill_round_rect(bx, by, 17, 17);
         ui_draw_scaled_char(bx + 3, by + 1, glyph, 2, false);
     } else {
-        ssd1306_draw_rect(bx, by, 17, 17, true);
-        ui_draw_scaled_char(bx + 6, by + 1, glyph, 2, true);
+        ui_draw_round_rect(bx, by, 17, 17);
+        ui_draw_scaled_char(bx + 3, by + 1, glyph, 2, true);
     }
 
     if (creds > 0) {
-        snprintf(line, sizeof(line), "U:%.15s", user);
-        ui_text(24, 35, line);
-        snprintf(line, sizeof(line), "P:%.15s", pass);
-        ui_text(24, 44, line);
+        snprintf(line, sizeof(line), "U:%s", user);
+        ui_marquee(24, 36, 102, line, s_phase / 2);
+        snprintf(line, sizeof(line), "P:%s", pass);
+        ui_marquee(24, 45, 102, line, s_phase / 2);
     } else {
-        ui_text(24, 35, "Waiting victim");
-        ui_text(24, 44, "192.168.4.1");
+        ui_text(24, 36, "Waiting victim");
+        ui_text(24, 45, "192.168.4.1");
     }
 
-    ui_footer("OK:page hold:back");
+    ui_footer_back("OK:page");
     ssd1306_flush();
 }
-
 static void start_run(void)
 {
     portal_stop();

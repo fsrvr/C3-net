@@ -23,7 +23,7 @@ void ap_list_draw(const char *title, const wifi_ap_record_t *aps, int count, int
     ui_header(title);
 
     snprintf(line, sizeof(line), "%d APs", count);
-    ui_text(2, 12, line);
+    ui_text(4, 12, line);
 
     for (int r = 0; r < AP_LIST_ROWS; r++) {
         int idx = top + r;
@@ -32,19 +32,19 @@ void ap_list_draw(const char *title, const wifi_ap_record_t *aps, int count, int
         }
         const char *name = aps[idx].ssid[0] ? (const char *)aps[idx].ssid : "hidden";
         snprintf(line, sizeof(line), "%2d %3d %.14s", aps[idx].primary, aps[idx].rssi, name);
-        int y = 22 + r * 8;
+        int y = 21 + r * 8;
         if (idx == sel) {
-            ssd1306_fill_rect(0, y, OLED_WIDTH, 8, true);
-            ssd1306_draw_text(1, y, line, false);
+            ui_fill_round_rect(2, y, OLED_WIDTH - 4, 8);
+            ssd1306_draw_text(4, y, line, false);
         } else {
-            ui_text(1, y, line);
+            ssd1306_draw_text(4, y, line, true);
         }
     }
 
     if (count == 0) {
-        ui_center(32, "No networks found");
+        ui_center(30, "No networks found");
     }
 
-    ui_footer("OK:select hold:back");
+    ui_footer_back("OK:select");
     ssd1306_flush();
 }

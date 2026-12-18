@@ -15,22 +15,20 @@
 
 
 
-#define MENU_Y 15
-#define MENU_ROW_H 11
-#define MENU_ANIM_MS 160
+#define MENU_ANIM_MS 110
+#define MENU_SLIDE_PX 18
 
 static int s_level;
 static int s_sel[2];
 static const app_t *s_cur;
 
 static bool s_animating;
-static int s_anim_target;
+static int s_anim_dir;
 static int64_t s_anim_start_ms;
-static float s_anim_from_y;
-static float s_anim_to_y;
 
-static const char s_logo_text[] = "C3-nEt";
-static const int s_logo_scale[] = { 2, 2, 2, 3, 3, 2 };
+static const char s_logo_text[] = "C3-NET";
+static const int s_logo_scale[] = { 2, 3, 4, 4, 3, 2 };
+#define LOGO_GAP 3
 #define LOGO_LEN ((int)(sizeof(s_logo_scale) / sizeof(s_logo_scale[0])))
 
 static void splash(void)
@@ -59,11 +57,11 @@ static void splash(void)
         for (int i = 0; i < LOGO_LEN; i++) {
             total_w += 5 * s_logo_scale[i];
             if (i + 1 < LOGO_LEN) {
-                total_w += 2;
+                total_w += LOGO_GAP;
             }
         }
         int x = (OLED_WIDTH - total_w) / 2;
-        const int baseline = 37;
+        const int logo_cy = 26;
 
         for (int i = 0; i < LOGO_LEN; i++) {
             int sc = s_logo_scale[i];
@@ -76,17 +74,17 @@ static void splash(void)
                 int bounce = 0;
                 if (age == 0 && sc > 1) {
                     draw_sc = sc - 1;
-                    bounce = -5;
+                    bounce = -4;
                 } else if (age == 1) {
-                    bounce = -2;
+                    bounce = -1;
                 }
                 int gx = x + (slot_w - 5 * draw_sc) / 2;
-                int gy = baseline - 7 * draw_sc + bounce;
+                int gy = logo_cy - (7 * draw_sc) / 2 + bounce;
                 ui_draw_scaled_char(gx, gy, s_logo_text[i], draw_sc, true);
             }
             x += slot_w;
             if (i + 1 < LOGO_LEN) {
-                x += 2;
+                x += LOGO_GAP;
             }
         }
 
@@ -139,64 +137,66 @@ static const app_t *menu_item_app(int i)
     return i == 0 ? &app_rogue_ap : &app_evil_portal;
 }
 
-static float menu_target_y(int idx)
+static float ease_out_cubic(float t)
 {
-    return (float)(MENU_Y + idx * MENU_ROW_H);
+    float u = 1.0f - t;
+    return 1.0f - u * u * u;
 }
 
-static float ease_out_back(float t)
-{
-    const float c1 = 1.25f;
-    const float c3 = c1 + 1.0f;
-    float u = t - 1.0f;
-    return 1.0f + c3 * u * u * u + c1 * u * u;
-}
-
-static float anim_bar_y(int64_t now_ms)
+static int menu_anim_offset(int64_t now_ms)
 {
     int64_t elapsed = now_ms - s_anim_start_ms;
     if (elapsed <= 0) {
-        return s_anim_from_y;
+        return s_anim_dir * MENU_SLIDE_PX;
     }
     if (elapsed >= MENU_ANIM_MS) {
-        return s_anim_to_y;
+        return 0;
     }
     float t = (float)elapsed / (float)MENU_ANIM_MS;
-    return s_anim_from_y + (s_anim_to_y - s_anim_from_y) * ease_out_back(t);
+    float off = (1.0f - ease_out_cubic(t)) * (float)(s_anim_dir * MENU_SLIDE_PX);
+    return s_anim_dir > 0 ? (int)(off + 0.5f) : (int)(off - 0.5f);
 }
 
-static void draw_menu_frame(float bar_y, int target)
+static void draw_menu_frame(int big_offset)
 {
-    int by = (int)(bar_y + 0.5f);
+    int sel = s_sel[s_level];
+    int count = menu_count();
 
     ssd1306_clear();
+
+    ui_fill_round_rect(2, 23, OLED_WIDTH - 4, 16);
+    ui_big_condensed_center(24 + big_offset, menu_item(sel), false);
+
     ui_header(menu_title());
 
-    ssd1306_fill_rect(0, by, OLED_WIDTH, 9, true);
-
-    for (int i = 0; i < menu_count(); i++) {
-        int y = MENU_Y + i * MENU_ROW_H + 1;
-        ssd1306_draw_text(4, y, menu_item(i), i != target);
+    if (s_level == 0) {
+        ui_center(13, menu_item((sel - 1 + count) % count));
+        ui_center(42, menu_item((sel + 1) % count));
+    } else if (sel == 1) {
+        ui_center(13, menu_item(0));
+    } else {
+        ui_center(42, menu_item(1));
     }
 
-    ui_footer(s_level == 0 ? "UP/DN move OK run" : "OK run hold:back");
+    if (s_level == 0) {
+        ui_footer("UP/DN  OK:Open");
+    } else {
+        ui_footer_back("OK:run");
+    }
     ssd1306_flush();
 }
 
 static void draw_menu_static(void)
 {
-    int target = s_sel[s_level];
-    draw_menu_frame(menu_target_y(target), target);
+    draw_menu_frame(0);
 }
 
-static void begin_menu_anim(float from_y, int target)
+static void begin_menu_anim(int dir)
 {
-    s_anim_from_y = from_y;
-    s_anim_to_y = menu_target_y(target);
-    s_anim_target = target;
+    s_anim_dir = dir;
     s_anim_start_ms = esp_timer_get_time() / 1000;
     s_animating = true;
-    draw_menu_frame(from_y, target);
+    draw_menu_frame(menu_anim_offset(s_anim_start_ms));
 }
 
 static void menu_move(int dir)
@@ -207,13 +207,8 @@ static void menu_move(int dir)
     if (now_sel == old) {
         return;
     }
-    int64_t now = esp_timer_get_time() / 1000;
-    float from_y = menu_target_y(old);
-    if (s_animating) {
-        from_y = anim_bar_y(now);
-    }
     s_sel[s_level] = now_sel;
-    begin_menu_anim(from_y, now_sel);
+    begin_menu_anim(dir);
 }
 
 static void menu_handle_event(btn_event_t evt)
@@ -277,9 +272,9 @@ void app_main(void)
                 int64_t now = esp_timer_get_time() / 1000;
                 if (now - s_anim_start_ms >= MENU_ANIM_MS) {
                     s_animating = false;
-                    draw_menu_frame(s_anim_to_y, s_anim_target);
+                    draw_menu_frame(0);
                 } else {
-                    draw_menu_frame(anim_bar_y(now), s_anim_target);
+                    draw_menu_frame(menu_anim_offset(now));
                 }
             }
         } else {

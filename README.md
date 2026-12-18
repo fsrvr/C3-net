@@ -25,9 +25,10 @@ Minimal Wi-Fi penetration-testing firmware written in pure C for the **ESP32-C3 
 
 ## UI and Animations
 
-- Stylized splash logo **C3-nEt** with larger middle letters (`nE`) inside an animated oval outline, orbiting dot, pop-in letters, subtitle, and progress bar
-- Animated home menu with an eased, bouncy sliding highlight that wipes between selected items
-- Attack screens use animations: sliding/deauth skull arcs, beacon channel map and counter, padlock open/close, blinking captured-credential indicator, and bouncing site badge in Evil Portal
+- Compact 1-bit macOS-inspired UI: hairline header/footer rules, inset rounded selection pills, rounded status pills, and a persistent bottom `< Back` pill in apps/submenus
+- Stylized splash wordmark **C3-NET** enlarged inside an animated oval outline: every letter scales progressively so the whole word forms an oval silhouette (small ends, large center), with orbiting dot, pop-in letters, subtitle, and progress bar
+- Carousel home menu: previous item small on top, selected item large in a rounded pill in the middle, next item small on the bottom; selection uses a smooth cubic slide-in with no overshoot bounce
+- Attack screens use animations: sliding/deauth skull arcs, beacon channel map and counter, padlock open/close, pulsing captured-credential pills, scrolling long credentials, and a softly bobbing site badge in Evil Portal
 
 ## Menu Structure
 
@@ -65,7 +66,7 @@ C3-net v2.0.0
   - DNS server on UDP 53 resolves every query to `192.168.4.1`
   - HTTP server on TCP 80 serves a generic Wi-Fi login page and captures `user`/`pass` form posts
 - Runs a deauth task against the original AP to push clients onto the twin
-- Shows captured credentials, client count, and an animated padlock; `SELECT` toggles deauth
+- Shows captured credentials (auto-scrolling if too long for the OLED), client count, status pill, and an animated padlock; `SELECT` toggles deauth
 
 #### Evil Portal
 - Normal open evil AP with a selectable/custom SSID:
@@ -78,14 +79,15 @@ C3-net v2.0.0
   - Facebook
 - Starts the open AP on channel 6 with DHCP captive-DNS configuration, DNS hijack, and HTTP server
 - Captures submitted username/email/phone and password from every template
-- Live attack screen shows SSID, chosen site, client count, captured credential count, DNS/HTTP status, captured user/pass, and a bouncing site badge
+- Live attack screen shows SSID, chosen site, client count, captured credential count, DNS/HTTP status pill, captured user/pass (auto-scrolling for long values), and a rounded site badge
 - `SELECT` cycles the live page template between Google/Yahoo/Instagram/Facebook
 
 ## Captive Portal Backend
 
 - DNS hijack on UDP 53: replies to A queries with `192.168.4.1`
 - HTTP server on TCP 80: serves the selected login page on GET requests and parses `application/x-www-form-urlencoded` POSTs to `/login` for fields `user` and `pass`
-- Captured credentials are kept in RAM and displayed on the OLED (also logged over serial)
+- Credential POSTs receive a brand-styled "incorrect password" page with a prominent **Reset password** option and retry form; the Google login page closely follows the Material outlined-field sign-in layout with multicolor wordmark
+- Captured credentials (up to 64 characters each) are kept in RAM and displayed on the OLED (also logged over serial)
 - DHCP server is configured to offer `192.168.4.1` as DNS so victims' DNS requests hit the portal
 
 ## Important: patched `libnet80211.a`
@@ -130,6 +132,7 @@ On hardware with ESP-IDF v6.1.1:
 - OLED detected at `SDA=GPIO8 SCL=GPIO9 addr=0x3C`
 - Raw deauth TX returns `ESP_OK` and beacon TX returns `ESP_OK` with the patched driver archive
 - Evil Portal flow tested end-to-end on-device: starting AP, serving Google/Yahoo/Instagram pages, switching templates, and capturing a POSTed `user`/`pass` credential
+- Latest refinement tested on-device over loopback HTTP: Google GET contains the new Material-style sign-in page; POSTing 35/36-character credentials to Google/Yahoo/Instagram/Facebook returns a reset page containing **Reset password** and preserves the full captured credential
 - Rogue AP tested on-device: scanning, starting the cloned AP, and serving the captive portal page
 - Captive portal DNS and HTTP servers start and stop cleanly
 

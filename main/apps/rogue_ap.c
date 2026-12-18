@@ -84,9 +84,9 @@ static int ap_client_count(void)
 
 static void draw_run(void)
 {
-    char line[48];
-    char user[33] = {0};
-    char pass[33] = {0};
+    char line[96];
+    char user[65] = {0};
+    char pass[65] = {0};
     int creds = portal_cred_count();
     if (creds > 0) {
         portal_get_last_cred(user, sizeof(user), pass, sizeof(pass));
@@ -96,49 +96,52 @@ static void draw_run(void)
     portal_get_status(&dns_up, &http_up);
     int clients = ap_client_count();
 
-    int64_t now_ms = esp_timer_get_time() / 1000;
-    bool unlock = (now_ms % 1000) < 170;
+    bool unlock = (s_phase % 10) < 2;
+    int bob = (unlock && (s_phase % 10) == 0) ? -1 : 0;
 
     ssd1306_clear();
-    ui_header("ROGUE AP");
+    ui_header("Rogue AP");
 
     snprintf(line, sizeof(line), "D:%s", s_deauth_on ? "ON" : "OFF");
-    ssd1306_draw_text(OLED_WIDTH - ssd1306_text_width(line) - 2, 2, line, false);
+    ssd1306_draw_text(OLED_WIDTH - ssd1306_text_width(line) - 2, 2, line, true);
 
     snprintf(line, sizeof(line), "SSID:%.15s", s_ssid);
-    ui_text(0, 11, line);
+    ui_text(2, 11, line);
 
     snprintf(line, sizeof(line), "CH:%2d Cli:%d Cred:%d", s_channel, clients, creds);
-    ui_text(0, 19, line);
+    ui_text(2, 19, line);
 
     if (creds > 0) {
-        snprintf(line, sizeof(line), "U:%.18s", user);
-        ui_text(0, 27, line);
-        snprintf(line, sizeof(line), "P:%.18s", pass);
-        ui_text(0, 35, line);
-    } else {
-        ui_text(0, 27, "Portal 192.168.4.1");
-        ui_text(0, 35, "Waiting victim...");
-    }
-
-    ui_draw_bitmap16(2, 39, unlock ? s_lock_open : s_lock_closed, false);
-
-    if (creds > 0) {
-        if (s_phase % 2 == 0) {
-            ui_text_inv(22, 42, 60, "CAPTURED!");
+        if ((s_phase % 2) == 0) {
+            ui_fill_round_rect(2, 26, 58, 10);
+            ssd1306_draw_text(7, 28, "CAPTURED", false);
         } else {
-            ui_text(22, 43, "CAPTURED!");
+            ui_draw_round_rect(2, 26, 58, 10);
+            ssd1306_draw_text(7, 28, "CAPTURED", true);
         }
-    } else if (dns_up && http_up) {
-        ui_text(22, 43, "portal ready");
+        snprintf(line, sizeof(line), "U:%s", user);
+        ui_marquee(24, 36, 102, line, s_phase / 2);
+        snprintf(line, sizeof(line), "P:%s", pass);
+        ui_marquee(24, 45, 102, line, s_phase / 2);
     } else {
-        ui_text(22, 43, "starting...");
+        if (dns_up && http_up) {
+            ui_text(2, 28, "Portal ready");
+            if ((s_phase % 4) < 2) {
+                ui_fill_round_rect(80, 29, 4, 4);
+            }
+        } else {
+            snprintf(line, sizeof(line), "Starting%.*s", (s_phase % 4), "...");
+            ui_text(2, 28, line);
+        }
+        ui_text(24, 36, "Waiting victim");
+        ui_text(24, 45, "192.168.4.1");
     }
 
-    ui_footer("OK:deauth hold:back");
+    ui_draw_bitmap16(4, 36 + bob, unlock ? s_lock_open : s_lock_closed, false);
+
+    ui_footer_back("OK:deauth");
     ssd1306_flush();
 }
-
 static void stop_run(void)
 {
     s_deauth_run = false;
@@ -196,6 +199,7 @@ static void scan_aps(void)
     ssd1306_clear();
     ui_header("Rogue AP");
     ui_center(28, "Scanning...");
+    ui_footer_back("wait...");
     ssd1306_flush();
 
     wifi_switch_mode(WIFI_MODE_STA);
@@ -203,7 +207,7 @@ static void scan_aps(void)
     s_top = 0;
     s_sel = 0;
     buttons_flush();
-    ap_list_draw("Rogue AP: pick AP", s_aps, s_ap_count, s_top, s_sel);
+    ap_list_draw("Rogue AP", s_aps, s_ap_count, s_top, s_sel);
 }
 
 static void on_enter(void)
@@ -248,7 +252,7 @@ static void on_event(btn_event_t evt)
         } else if (s_sel >= s_top + AP_LIST_ROWS) {
             s_top = s_sel - AP_LIST_ROWS + 1;
         }
-        ap_list_draw("Rogue AP: pick AP", s_aps, s_ap_count, s_top, s_sel);
+        ap_list_draw("Rogue AP", s_aps, s_ap_count, s_top, s_sel);
     } else {
         if (evt == BTN_EVT_SELECT) {
             s_deauth_on = !s_deauth_on;
@@ -271,7 +275,7 @@ static void on_tick(void)
 }
 
 const app_t app_rogue_ap = {
-    .name = "Evil Twin",
+    .name = "Rogue AP",
     .enter = on_enter,
     .leave = on_leave,
     .event = on_event,

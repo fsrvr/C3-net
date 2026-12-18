@@ -132,11 +132,11 @@ static void draw_flood(void)
     portEXIT_CRITICAL(&s_mux);
 
     ssd1306_clear();
-    ui_header("BEACON FLOOD");
+    ui_header("Beacon Flood");
 
     if (errors > 0) {
         snprintf(line, sizeof(line), "E:%lu", (unsigned long)errors);
-        ssd1306_draw_text(OLED_WIDTH - ssd1306_text_width(line) - 2, 2, line, false);
+        ssd1306_draw_text(OLED_WIDTH - ssd1306_text_width(line) - 2, 2, line, true);
     }
 
     snprintf(line, sizeof(line), "%05lu", (unsigned long)frames);
@@ -148,17 +148,19 @@ static void draw_flood(void)
     for (int i = 1; i <= 13; i++) {
         int x = 2 + (i - 1) * 9;
         bool active = (i == ch);
-        ssd1306_draw_rect(x, 44, 7, 7, true);
         if (active) {
-            ssd1306_fill_rect(x + 1, 45, 5, 5, true);
+            ui_fill_round_rect(x, 44, 7, 7);
+        } else {
+            ui_draw_round_rect(x, 44, 7, 7);
         }
     }
 
     if (s_paused && (s_phase % 2 == 0)) {
-        ui_text_inv(28, 24, 72, "PAUSED");
+        ui_fill_round_rect(34, 24, 60, 11);
+        ui_center(26, "PAUSED");
     }
 
-    ui_footer("OK:pause hold:back");
+    ui_footer_back("OK:pause");
     ssd1306_flush();
 }
 
