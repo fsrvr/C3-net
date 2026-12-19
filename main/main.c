@@ -36,6 +36,10 @@ static bool s_animating;
 static int s_anim_from;
 static int s_anim_to;
 static int s_anim_dir;
+static bool s_anim_linear;
+static int s_anim_linear_dir;
+static int s_anim_travel;
+static int s_anim_duration_ms;
 static int64_t s_anim_start_ms;
 
 static const char s_logo_text[] = "C3-NET";
@@ -43,6 +47,16 @@ static const int s_logo_scale[] = { 2, 3, 4, 4, 3, 2 };
 #define LOGO_GAP 3
 #define LOGO_LEN ((int)(sizeof(s_logo_scale) / sizeof(s_logo_scale[0])))
 
+static const uint32_t s_icon_deauth[32] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x001F0000, 0x00FFE000, 0x03FFF800,
+    0x0F803E00, 0x1E1F0F00, 0x3CFFE780, 0x11FFF100,
+    0x03C07800, 0x070E1C1C, 0x023F9E3C, 0x00FFFF7C,
+    0x00E0CFF8, 0x000007F0, 0x000003E0, 0x000E07F0,
+    0x000E0FF8, 0x000E1F7C, 0x00001E3C, 0x00001C1C,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+};
 static const uint32_t s_icon_beacon[32] = {
     0x00000000, 0x00000000, 0x00000000, 0x00000000,
     0x00000000, 0x00000000, 0x06000060, 0x0F0000F0,
@@ -201,17 +215,17 @@ static int menu_anim_dist(int64_t now_ms)
     if (elapsed <= 0) {
         return 0;
     }
-    if (elapsed >= MENU_ANIM_MS) {
-        return MENU_TRAVEL;
+    if (elapsed >= s_anim_duration_ms) {
+        return s_anim_travel;
     }
-    float t = (float)elapsed / (float)MENU_ANIM_MS;
-    return (int)(ease_in_out_cubic(t) * (float)MENU_TRAVEL + 0.5f);
+    float t = (float)elapsed / (float)s_anim_duration_ms;
+    return (int)(ease_in_out_cubic(t) * (float)s_anim_travel + 0.5f);
 }
 
 static const uint32_t *menu_icon(int i)
 {
     if (s_level == 1) {
-        static const uint32_t *const icons[] = { NULL, s_icon_beacon, s_icon_portal };
+        static const uint32_t *const icons[] = { s_icon_deauth, s_icon_beacon, s_icon_portal };
         return icons[i];
     }
     if (s_level == 2) {
@@ -239,10 +253,20 @@ static void draw_home_frame(int from_idx, int to_idx, int dist)
     ssd1306_clear();
 
     if (dist >= 0) {
-        int old_dx = -s_anim_dir * dist;
-        int new_dx = s_anim_dir * (MENU_TRAVEL - dist);
-        draw_home_page(from_idx, old_dx);
-        draw_home_page(to_idx, new_dx);
+        if (s_anim_linear) {
+            int count = menu_count();
+            for (int i = 0; i < count; i++) {
+                int dx = (i - from_idx) * MENU_TRAVEL - s_anim_linear_dir * dist;
+                if (dx > -MENU_TRAVEL && dx < MENU_TRAVEL) {
+                    draw_home_page(i, dx);
+                }
+            }
+        } else {
+            int old_dx = -s_anim_dir * dist;
+            int new_dx = s_anim_dir * (s_anim_travel - dist);
+            draw_home_page(from_idx, old_dx);
+            draw_home_page(to_idx, new_dx);
+        }
     } else {
         draw_home_page(to_idx, 0);
     }
@@ -281,11 +305,16 @@ static void draw_home_static(void)
     draw_home_frame(-1, s_sel[s_level], -1);
 }
 
-static void begin_menu_anim(int from_idx, int to_idx, int dir)
+static void begin_menu_anim(int from_idx, int to_idx, int dir, int steps)
 {
+    int count = menu_count();
     s_anim_from = from_idx;
     s_anim_to = to_idx;
     s_anim_dir = dir;
+    s_anim_linear = count > 2 && steps > 1;
+    s_anim_linear_dir = to_idx > from_idx ? 1 : -1;
+    s_anim_travel = MENU_TRAVEL * steps;
+    s_anim_duration_ms = MENU_ANIM_MS * steps;
     s_anim_start_ms = esp_timer_get_time() / 1000;
     s_animating = true;
     draw_home_frame(from_idx, to_idx, 0);
@@ -299,8 +328,10 @@ static void menu_move(int dir)
     if (now_sel == old) {
         return;
     }
+    bool wrapped = (dir > 0 && old == count - 1) || (dir < 0 && old == 0);
+    int steps = (wrapped && count > 2) ? count - 1 : 1;
     s_sel[s_level] = now_sel;
-    begin_menu_anim(old, now_sel, dir);
+    begin_menu_anim(old, now_sel, dir, steps);
 }
 
 #define HELP_PAGES 7
@@ -515,7 +546,7 @@ void app_main(void)
             }
             if (s_animating && !s_cur) {
                 int64_t now = esp_timer_get_time() / 1000;
-                if (now - s_anim_start_ms >= MENU_ANIM_MS) {
+                if (now - s_anim_start_ms >= s_anim_duration_ms) {
                     s_animating = false;
                     draw_home_static();
                 } else {
