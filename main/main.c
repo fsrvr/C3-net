@@ -389,6 +389,7 @@ static void draw_help_screen(void)
 
 static void draw_screen(void)
 {
+    ssd1306_clear();
     switch (s_screen) {
     case SCREEN_BLE:
         draw_empty_screen("BLE");
