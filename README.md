@@ -48,7 +48,7 @@ It is built for controlled security testing and learning: scanning nearby networ
 
 | Tool | Description |
 | --- | --- |
-| Deauth | Scans nearby APs, lets you pick a target, then sends broadcast and directed deauthentication frames |
+| Deauth | Choose Deauth AP, Deauth Client, or Deauth All. AP and Client modes scan for a target; Client mode discovers devices on the selected AP. Deauth All attacks every scanned AP without displaying any SSIDs |
 | Beacon Flood | Floods the area with fake SSIDs while hopping channels 1-13 with a live channel map and counter |
 | Rogue AP | Clones a target AP's SSID on the same channel, runs a captive portal, and deauths clients from the original AP |
 | Evil Portal | Open evil AP with preset or custom SSID and selectable Google, Yahoo, Instagram, or Facebook login pages; captures `user`/`pass` credentials |

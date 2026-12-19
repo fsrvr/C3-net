@@ -359,10 +359,10 @@ static const char *const s_help_pages[HELP_PAGES][5] = {
         "Hold SELECT: go back",
     },
     {
-        "Deauth: kick clients",
-        "Scan APs, pick one",
-        "Hops & sends deauth",
-        "SELECT: pause/resume",
+        "Deauth: AP/Client/All",
+        "AP: target network",
+        "Client: target device",
+        "All: no SSID list",
         "Hold SELECT: go back",
     },
     {
