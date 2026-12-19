@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="C3-net logo" width="700">
+</p>
+
 # C3-net
 
 https://github.com/fsrvr/C3-net
@@ -8,15 +12,34 @@ Minimal Wi-Fi penetration-testing firmware written in pure C for the **ESP32-C3 
 
 ## Hardware
 
-- ESP32-C3 SuperMini (4 MB flash, ESP-IDF target `esp32c3`)
-- SSD1306 128x64 OLED over I2C at address `0x3C`
-  - Auto-detects the I2C SDA/SCL pins on boot, including all ESP32-C3 GPIO pairs
-  - Verified on this build: `SDA=GPIO8`, `SCL=GPIO9`
-- Three active-low buttons wired to GND:
-  - `UP` = GPIO1
-  - `DOWN` = GPIO0
-  - `SELECT` = GPIO2 (strapping pin; do not hold it at reset)
-- USB-C CDC/JTAG serial on `/dev/ttyACM0` for flashing and logs
+ESP32-C3 SuperMini (4 MB flash, ESP-IDF target `esp32c3`) with a 128x64 SSD1306 I2C OLED at address `0x3C` and three active-low buttons wired to GND. The firmware auto-detects the OLED I2C pins on boot, including all ESP32-C3 GPIO pairs.
+
+### ESP32-C3 Dev Board
+
+#### Display
+
+| Component | Pin |
+| --- | --- |
+| VCC | 3.3V |
+| GND | GND |
+| SDA | GPIO 8 |
+| SCL | GPIO 9 |
+
+#### Controls
+
+| Component | Pin |
+| --- | --- |
+| Button UP | GPIO 1 |
+| Button OK / SELECT | GPIO 2 (strapping pin; do not hold at reset) |
+| Button DOWN | GPIO 0 |
+
+#### Others
+
+| Component | Pin |
+| --- | --- |
+| USB Serial | USB-C CDC/JTAG (`/dev/ttyACM0`) |
+| IR LED | GPIO 4 (not used by C3-net) |
+| Status LED | GPIO 3 (150Ω resistor, not used by C3-net) |
 
 ## Controls
 
