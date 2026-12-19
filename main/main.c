@@ -423,10 +423,10 @@ static void screen_handle_event(btn_event_t evt)
     }
     if (evt == BTN_EVT_UP) {
         s_help_page = (s_help_page + HELP_PAGES - 1) % HELP_PAGES;
-        draw_help_screen();
+        draw_screen();
     } else if (evt == BTN_EVT_DOWN || evt == BTN_EVT_SELECT) {
         s_help_page = (s_help_page + 1) % HELP_PAGES;
-        draw_help_screen();
+        draw_screen();
     }
 }
 
