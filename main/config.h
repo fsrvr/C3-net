@@ -6,8 +6,8 @@
 #define OLED_WIDTH 128
 #define OLED_HEIGHT 64
 
-#define PIN_BTN_UP 0
-#define PIN_BTN_DOWN 1
+#define PIN_BTN_UP 1
+#define PIN_BTN_DOWN 0
 #define PIN_BTN_SELECT 2
 #define BTN_ACTIVE_LOW 1
 

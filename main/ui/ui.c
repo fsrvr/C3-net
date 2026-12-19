@@ -109,6 +109,22 @@ void ui_draw_bitmap16(int x, int y, const uint16_t *rows, bool invert)
     }
 }
 
+void ui_draw_bitmap32(int x, int y, const uint32_t *rows, bool invert)
+{
+    for (int r = 0; r < 32; r++) {
+        uint32_t bits = rows[r];
+        for (int c = 0; c < 32; c++) {
+            bool on = (bits >> (31 - c)) & 1;
+            if (invert) {
+                on = !on;
+            }
+            if (on) {
+                ssd1306_set_pixel(x + c, y + r, true);
+            }
+        }
+    }
+}
+
 void ui_arc(int cx, int cy, int r, int start_deg, int end_deg)
 {
     const float pi = 3.14159265f;

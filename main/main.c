@@ -15,14 +15,26 @@
 
 
 
-#define MENU_ANIM_MS 110
-#define MENU_SLIDE_PX 18
+#define MENU_ANIM_MS 200
+#define MENU_TRAVEL 128
+
+typedef enum {
+    SCREEN_NONE = 0,
+    SCREEN_BLE,
+    SCREEN_ABOUT,
+    SCREEN_GAMES,
+    SCREEN_HELP,
+} screen_t;
 
 static int s_level;
-static int s_sel[2];
+static int s_sel[3];
 static const app_t *s_cur;
+static screen_t s_screen;
+static int s_help_page;
 
 static bool s_animating;
+static int s_anim_from;
+static int s_anim_to;
 static int s_anim_dir;
 static int64_t s_anim_start_ms;
 
@@ -31,6 +43,37 @@ static const int s_logo_scale[] = { 2, 3, 4, 4, 3, 2 };
 #define LOGO_GAP 3
 #define LOGO_LEN ((int)(sizeof(s_logo_scale) / sizeof(s_logo_scale[0])))
 
+static const uint32_t s_icon_beacon[32] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x06000060, 0x0F0000F0,
+    0x0E000078, 0x1E000038, 0x1C60063C, 0x3C718E1C,
+    0x38F18F1C, 0x38E1871C, 0x38E3C79E, 0x79FFFF8E,
+    0x79FFFF8E, 0x38E3C79E, 0x38E1871C, 0x38F18F1C,
+    0x38718E1C, 0x3C60063C, 0x1E000038, 0x1E000078,
+    0x0F0000F0, 0x06000060, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+};
+static const uint32_t s_icon_portal[32] = {
+    0x00000000, 0x00018000, 0x003FFC00, 0x00FFFF00,
+    0x01FFFF80, 0x03CE73C0, 0x078E71E0, 0x0E1C38F0,
+    0x1E1C3870, 0x1C381C38, 0x38381C1C, 0x38381C1C,
+    0x38300C1C, 0x30300C0C, 0x30700E0C, 0x7FFFFFFE,
+    0x7FFFFFFE, 0x30700E0C, 0x30300C0C, 0x38300C1C,
+    0x38381C1C, 0x38381C1C, 0x1C381C38, 0x1E1C3870,
+    0x0E1C38F0, 0x078E71E0, 0x03CE73C0, 0x01FFFF80,
+    0x007FFE00, 0x003FFC00, 0x00018000, 0x00000000,
+};
+
+static const uint32_t s_icon_rogue[32] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x0007E000,
+    0x000FF000, 0x001FF800, 0x003C3C00, 0x00781E00,
+    0x00700E00, 0x00700E00, 0x00E00780, 0x00FFFF80,
+    0x01FFFF80, 0x03FFFFC0, 0x03FC3FC0, 0x03FC3FC0,
+    0x03FC3FC0, 0x03FC3FC0, 0x03FE7FC0, 0x03FE7FC0,
+    0x03FE7FC0, 0x03FFFFC0, 0x03FFFFC0, 0x01FFFF80,
+    0x00FFFF00, 0x00000000, 0x00000000, 0x00000000,
+};
 static void splash(void)
 {
     const int frames = 92;
@@ -111,17 +154,17 @@ static void splash(void)
 
 static int menu_count(void)
 {
-    return s_level == 0 ? 3 : 2;
-}
-
-static const char *menu_title(void)
-{
-    return s_level == 0 ? BRUCE_NAME " v" BRUCE_VERSION : "Evil Portal";
+    const int counts[] = { 5, 3, 2 };
+    return counts[s_level];
 }
 
 static const char *menu_item(int i)
 {
     if (s_level == 0) {
+        static const char *const items[] = { "Wifi", "BLE", "About", "Games", "Help" };
+        return items[i];
+    }
+    if (s_level == 1) {
         static const char *const items[] = { "Deauth", "Beacon Flood", "Evil Portal" };
         return items[i];
     }
@@ -131,72 +174,121 @@ static const char *menu_item(int i)
 
 static const app_t *menu_item_app(int i)
 {
-    if (s_level == 0) {
-        return i == 0 ? &app_deauth : &app_beacon_flood;
+    if (s_level == 1) {
+        if (i == 0) {
+            return &app_deauth;
+        }
+        return i == 1 ? &app_beacon_flood : NULL;
     }
-    return i == 0 ? &app_rogue_ap : &app_evil_portal;
+    if (s_level == 2) {
+        return i == 0 ? &app_rogue_ap : &app_evil_portal;
+    }
+    return NULL;
 }
 
-static float ease_out_cubic(float t)
+static float ease_in_out_cubic(float t)
 {
-    float u = 1.0f - t;
-    return 1.0f - u * u * u;
+    if (t < 0.5f) {
+        return 4.0f * t * t * t;
+    }
+    float u = -2.0f * t + 2.0f;
+    return 1.0f - (u * u * u) / 2.0f;
 }
 
-static int menu_anim_offset(int64_t now_ms)
+static int menu_anim_dist(int64_t now_ms)
 {
     int64_t elapsed = now_ms - s_anim_start_ms;
     if (elapsed <= 0) {
-        return s_anim_dir * MENU_SLIDE_PX;
-    }
-    if (elapsed >= MENU_ANIM_MS) {
         return 0;
     }
+    if (elapsed >= MENU_ANIM_MS) {
+        return MENU_TRAVEL;
+    }
     float t = (float)elapsed / (float)MENU_ANIM_MS;
-    float off = (1.0f - ease_out_cubic(t)) * (float)(s_anim_dir * MENU_SLIDE_PX);
-    return s_anim_dir > 0 ? (int)(off + 0.5f) : (int)(off - 0.5f);
+    return (int)(ease_in_out_cubic(t) * (float)MENU_TRAVEL + 0.5f);
 }
 
-static void draw_menu_frame(int big_offset)
+static const uint32_t *menu_icon(int i)
 {
-    int sel = s_sel[s_level];
-    int count = menu_count();
+    if (s_level == 1) {
+        static const uint32_t *const icons[] = { NULL, s_icon_beacon, s_icon_portal };
+        return icons[i];
+    }
+    if (s_level == 2) {
+        return i == 0 ? s_icon_rogue : s_icon_portal;
+    }
+    return NULL;
+}
 
+static void draw_home_page(int idx, int dx)
+{
+    const uint32_t *icon = menu_icon(idx);
+    int label_y = 39;
+    if (icon) {
+        ui_draw_bitmap32(48 + dx, 4, icon, false);
+    } else {
+        label_y = 21;
+    }
+    const char *label = menu_item(idx);
+    int w = ui_big_condensed_width(label);
+    ui_big_condensed((OLED_WIDTH - w) / 2 + dx, label_y, label, true);
+}
+
+static void draw_home_frame(int from_idx, int to_idx, int dist)
+{
     ssd1306_clear();
 
-    ui_fill_round_rect(2, 23, OLED_WIDTH - 4, 16);
-    ui_big_condensed_center(24 + big_offset, menu_item(sel), false);
-
-    ui_header(menu_title());
-
-    if (s_level == 0) {
-        ui_center(13, menu_item((sel - 1 + count) % count));
-        ui_center(42, menu_item((sel + 1) % count));
-    } else if (sel == 1) {
-        ui_center(13, menu_item(0));
+    if (dist >= 0) {
+        int old_dx = -s_anim_dir * dist;
+        int new_dx = s_anim_dir * (MENU_TRAVEL - dist);
+        draw_home_page(from_idx, old_dx);
+        draw_home_page(to_idx, new_dx);
     } else {
-        ui_center(42, menu_item(1));
+        draw_home_page(to_idx, 0);
     }
 
-    if (s_level == 0) {
-        ui_footer("UP/DN  OK:Open");
-    } else {
-        ui_footer_back("OK:run");
+    int count = menu_count();
+    int sel = s_sel[s_level];
+    int widths[5];
+    int total = 0;
+    for (int i = 0; i < count; i++) {
+        widths[i] = (i == sel) ? 8 : 4;
+        total += widths[i];
+        if (i > 0) {
+            total += 4;
+        }
     }
+    int x = (OLED_WIDTH - total) / 2;
+    for (int i = 0; i < count; i++) {
+        if (i == sel) {
+            ui_fill_round_rect(x, 56, widths[i], 4);
+        } else {
+            ssd1306_fill_rect(x, 57, widths[i], 3, true);
+        }
+        x += widths[i] + 4;
+    }
+
+    if (s_level > 0) {
+        ui_fill_round_rect(86, 54, 40, 9);
+        ssd1306_draw_text(88, 55, "< Back", false);
+    }
+
     ssd1306_flush();
 }
 
-static void draw_menu_static(void)
+static void draw_home_static(void)
 {
-    draw_menu_frame(0);
+    draw_home_frame(-1, s_sel[s_level], -1);
 }
 
-static void begin_menu_anim(int dir)
+static void begin_menu_anim(int from_idx, int to_idx, int dir)
 {
+    s_anim_from = from_idx;
+    s_anim_to = to_idx;
     s_anim_dir = dir;
     s_anim_start_ms = esp_timer_get_time() / 1000;
     s_animating = true;
-    draw_menu_frame(menu_anim_offset(s_anim_start_ms));
+    draw_home_frame(from_idx, to_idx, 0);
 }
 
 static void menu_move(int dir)
@@ -208,7 +300,133 @@ static void menu_move(int dir)
         return;
     }
     s_sel[s_level] = now_sel;
-    begin_menu_anim(dir);
+    begin_menu_anim(old, now_sel, dir);
+}
+
+#define HELP_PAGES 7
+
+static const char *const s_help_pages[HELP_PAGES][5] = {
+    {
+        "UP/DN: move / choose",
+        "SELECT: open/confirm",
+        "SELECT: pause/toggle",
+        "Hold SELECT: go back",
+        "Menus wrap around",
+    },
+    {
+        "UP/DN: change app",
+        "SELECT: open app",
+        "Hold SELECT: go back",
+        "Wifi / BLE / About",
+        "Games / Help",
+    },
+    {
+        "Wifi menu",
+        "Deauth",
+        "Beacon Flood",
+        "Evil Portal (submenu)",
+        "Hold SELECT: go back",
+    },
+    {
+        "Deauth: kick clients",
+        "Scan APs, pick one",
+        "Hops & sends deauth",
+        "SELECT: pause/resume",
+        "Hold SELECT: go back",
+    },
+    {
+        "Beacon Flood",
+        "Broadcasts fake APs",
+        "Hops channels 1-13",
+        "SELECT: pause/resume",
+        "Hold SELECT: go back",
+    },
+    {
+        "Rogue AP: twin AP",
+        "Pick a target AP",
+        "Open AP + deauth run",
+        "SELECT: pause deauth",
+        "Hold SELECT: go back",
+    },
+    {
+        "Open AP + fake login",
+        "Pick SSID + page",
+        "Captures user/pass",
+        "SELECT: cycle page",
+        "Hold SELECT: go back",
+    },
+};
+
+static void draw_empty_screen(const char *title)
+{
+    ui_header(title);
+    ui_center(29, "Coming soon");
+    ui_footer_back("");
+    ssd1306_flush();
+}
+
+static void draw_about_screen(void)
+{
+    ui_header("About");
+    ui_center(19, "C3-net v2.0.0");
+    ui_center(30, "MIT License");
+    ui_center(41, "github.com/fsrvr");
+    ui_footer_back("");
+    ssd1306_flush();
+}
+
+static void draw_help_screen(void)
+{
+    char title[24];
+    snprintf(title, sizeof(title), "Help %d/%d", s_help_page + 1, HELP_PAGES);
+    ui_header(title);
+    for (int i = 0; i < 5; i++) {
+        ssd1306_draw_text(4, 14 + i * 8, s_help_pages[s_help_page][i], true);
+    }
+    ui_footer_back("UP/DN:Pages");
+    ssd1306_flush();
+}
+
+static void draw_screen(void)
+{
+    switch (s_screen) {
+    case SCREEN_BLE:
+        draw_empty_screen("BLE");
+        break;
+    case SCREEN_ABOUT:
+        draw_about_screen();
+        break;
+    case SCREEN_GAMES:
+        draw_empty_screen("Games");
+        break;
+    case SCREEN_HELP:
+        draw_help_screen();
+        break;
+    default:
+        break;
+    }
+}
+
+static void screen_open(screen_t screen)
+{
+    s_animating = false;
+    s_screen = screen;
+    s_help_page = 0;
+    draw_screen();
+}
+
+static void screen_handle_event(btn_event_t evt)
+{
+    if (s_screen != SCREEN_HELP) {
+        return;
+    }
+    if (evt == BTN_EVT_UP) {
+        s_help_page = (s_help_page + HELP_PAGES - 1) % HELP_PAGES;
+        draw_help_screen();
+    } else if (evt == BTN_EVT_DOWN || evt == BTN_EVT_SELECT) {
+        s_help_page = (s_help_page + 1) % HELP_PAGES;
+        draw_help_screen();
+    }
 }
 
 static void menu_handle_event(btn_event_t evt)
@@ -219,15 +437,31 @@ static void menu_handle_event(btn_event_t evt)
         menu_move(-1);
     } else if (evt == BTN_EVT_DOWN) {
         menu_move(1);
-    } else if (evt == BTN_EVT_SELECT_LONG && s_level == 1) {
-        s_level = 0;
+    } else if (evt == BTN_EVT_SELECT_LONG && s_level > 0) {
+        s_level--;
         s_animating = false;
-        draw_menu_static();
+        draw_home_static();
     } else if (evt == BTN_EVT_SELECT) {
-        if (s_level == 0 && sel == 2) {
-            s_level = 1;
+        if (s_level == 0) {
+            if (sel == 0) {
+                s_level = 1;
+                s_animating = false;
+                draw_home_static();
+            } else if (sel == 1) {
+                screen_open(SCREEN_BLE);
+            } else if (sel == 2) {
+                screen_open(SCREEN_ABOUT);
+            } else if (sel == 3) {
+                screen_open(SCREEN_GAMES);
+            } else {
+                screen_open(SCREEN_HELP);
+            }
+            return;
+        }
+        if (s_level == 1 && sel == 2) {
+            s_level = 2;
             s_animating = false;
-            draw_menu_static();
+            draw_home_static();
             return;
         }
         const app_t *app = menu_item_app(sel);
@@ -240,7 +474,6 @@ static void menu_handle_event(btn_event_t evt)
         }
     }
 }
-
 void app_main(void)
 {
     esp_err_t ret = nvs_flash_init();
@@ -259,10 +492,21 @@ void app_main(void)
 
     buttons_init();
     splash();
-    draw_menu_static();
+    draw_home_static();
 
     for (;;) {
-        if (!s_cur) {
+        if (s_screen != SCREEN_NONE) {
+            btn_event_t evt;
+            if (buttons_get_event(&evt, pdMS_TO_TICKS(50))) {
+                if (evt == BTN_EVT_SELECT_LONG) {
+                    s_screen = SCREEN_NONE;
+                    s_animating = false;
+                    draw_home_static();
+                } else {
+                    screen_handle_event(evt);
+                }
+            }
+        } else if (!s_cur) {
             btn_event_t evt;
             TickType_t wait = s_animating ? pdMS_TO_TICKS(12) : pdMS_TO_TICKS(40);
             if (buttons_get_event(&evt, wait)) {
@@ -272,9 +516,9 @@ void app_main(void)
                 int64_t now = esp_timer_get_time() / 1000;
                 if (now - s_anim_start_ms >= MENU_ANIM_MS) {
                     s_animating = false;
-                    draw_menu_frame(0);
+                    draw_home_static();
                 } else {
-                    draw_menu_frame(menu_anim_offset(now));
+                    draw_home_frame(s_anim_from, s_anim_to, menu_anim_dist(now));
                 }
             }
         } else {
@@ -286,7 +530,7 @@ void app_main(void)
                     }
                     s_cur = NULL;
                     s_animating = false;
-                    draw_menu_static();
+                    draw_home_static();
                 } else if (s_cur->event) {
                     s_cur->event(evt);
                 }

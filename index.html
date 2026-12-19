@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>C3-net — Browser Flasher</title>
+  <meta name="description" content="Flash C3-net firmware to an ESP32-C3 directly from your browser.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+  <style>
+    :root {
+      --bg: #08090b;
+      --panel: rgba(20, 22, 27, 0.78);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f5f5f7;
+      --muted: #989ba4;
+      --accent: #ffffff;
+      --blue: #6ea8ff;
+      --green: #6ee7a8;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-height: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 50% -10%, rgba(110, 168, 255, 0.15), transparent 42rem),
+        radial-gradient(circle at 90% 110%, rgba(110, 231, 168, 0.06), transparent 30rem),
+        var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, system-ui, sans-serif;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 20px 48px;
+    }
+
+    main {
+      width: min(100%, 720px);
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 18px;
+    }
+
+    .mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .mark svg { width: 20px; height: 20px; }
+
+    .version {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      background: rgba(255, 255, 255, 0.025);
+      white-space: nowrap;
+    }
+
+    .hero {
+      padding: 12px 0 2px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(36px, 7vw, 58px);
+      line-height: 1.04;
+      letter-spacing: -0.045em;
+      font-weight: 750;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 580px;
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 26px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+    }
+
+    .flash-row {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .emblem {
+      width: 72px;
+      height: 72px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 20px;
+      background: #fff;
+      color: #08090b;
+      box-shadow: 0 12px 34px rgba(255, 255, 255, 0.08);
+    }
+
+    .emblem svg { width: 42px; height: 42px; }
+
+    .flash-copy { flex: 1 1 260px; }
+
+    .flash-copy h2 {
+      margin: 0 0 5px;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .flash-copy p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    esp-web-install-button {
+      display: block;
+      margin-top: 22px;
+    }
+
+    .flash-btn,
+    .btn {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 650;
+      color: #08090b;
+      background: #fff;
+      border-radius: 999px;
+      padding: 12px 24px;
+      transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 10px 28px rgba(255, 255, 255, 0.12);
+    }
+
+    .flash-btn:hover,
+    .btn:hover {
+      background: #e9edf5;
+      transform: translateY(-1px);
+    }
+
+    .flash-btn:active,
+    .btn:active { transform: translateY(0); }
+
+    .flash-btn:focus-visible,
+    .btn:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 3px;
+    }
+
+    .install-message {
+      display: block;
+      margin-top: 14px;
+      border: 1px solid rgba(255, 176, 102, 0.28);
+      background: rgba(255, 176, 102, 0.08);
+      color: #ffd0a1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .install-message:empty { display: none; }
+
+    .note {
+      margin: 14px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .meta div {
+      min-width: 0;
+    }
+
+    .meta dt {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      margin-bottom: 4px;
+    }
+
+    .meta dd {
+      margin: 0;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .small-card {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+
+    .small-card h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .small-card p,
+    .small-card li {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .small-card p { margin: 0 0 10px; }
+    .small-card p:last-child { margin-bottom: 0; }
+
+    ol, ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    li + li { margin-top: 6px; }
+
+    code, pre {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    code {
+      font-size: 0.9em;
+      color: #d6e4ff;
+      background: rgba(110, 168, 255, 0.09);
+      border: 1px solid rgba(110, 168, 255, 0.14);
+      border-radius: 6px;
+      padding: 1px 5px;
+    }
+
+    pre {
+      margin: 0 0 10px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      border-radius: 12px;
+      background: #0d0f13;
+      border: 1px solid var(--border);
+      color: #d7dae2;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    a {
+      color: #cfe0ff;
+      text-decoration-color: rgba(207, 224, 255, 0.35);
+      text-underline-offset: 3px;
+    }
+
+    a:hover { text-decoration-color: currentColor; }
+
+    .sha {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #777b85;
+      text-align: center;
+      margin: 2px 0 0;
+      overflow-wrap: anywhere;
+    }
+
+    footer {
+      color: #70747d;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    @media (max-width: 620px) {
+      body { padding: 22px 14px 32px; }
+      .card { padding: 20px; border-radius: 20px; }
+      .grid { grid-template-columns: 1fr; }
+      .meta { grid-template-columns: 1fr 1fr; }
+      .meta div:last-child { grid-column: 1 / -1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M3.5 9.5a13 13 0 0 1 17 0"/>
+            <path d="M6.5 13a8.5 8.5 0 0 1 11 0"/>
+            <path d="M9.4 16.4a4 4 0 0 1 5.2 0"/>
+            <circle cx="12" cy="19.4" r="1.15" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        C3-net
+      </div>
+      <span class="version">ESP32-C3 · v2.0.0</span>
+    </header>
+
+    <section class="hero">
+      <h1>Flash from<br>your browser.</h1>
+      <p>Install the C3-net WiFi pentest suite on an ESP32-C3 SuperMini over USB. No toolchain, no drivers, no build step.</p>
+    </section>
+
+    <section class="card" aria-labelledby="flash-title">
+      <div class="flash-row">
+        <div class="emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+            <path d="M2.8 9.1a14.2 14.2 0 0 1 18.4 0"/>
+            <path d="M6 12.7a9.2 9.2 0 0 1 12 0"/>
+            <path d="M9.2 16a4.3 4.3 0 0 1 5.6 0"/>
+            <circle cx="12" cy="19.4" r="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        <div class="flash-copy">
+          <h2 id="flash-title">C3-net firmware</h2>
+          <p>Merged bootloader, partition table, and app image for the ESP32-C3. Ready to write at offset 0x0.</p>
+        </div>
+      </div>
+
+      <esp-web-install-button manifest="manifest.json">
+        <button slot="activate" class="flash-btn" type="button">Connect &amp; flash C3-net</button>
+        <span slot="unsupported" class="install-message">Web Serial isn't available in this browser. Use desktop Chrome, Edge, Chromium, or Chrome on Android.</span>
+        <span slot="not-allowed" class="install-message">This page must be opened over HTTPS or localhost to use Web Serial. Run <code>./serve.sh</code> and open <code>http://localhost:8000</code>.</span>
+      </esp-web-install-button>
+
+      <p class="note">Plug the ESP32-C3 in with a USB <strong>data</strong> cable, click the button, then pick the board's serial port in the browser prompt. Chromium browsers only.</p>
+      <p class="note">Prefer the command line? Download <a href="firmware/c3-net.bin" download>c3-net.bin</a> (968 KB) or use <code>./flash.sh</code>.</p>
+
+      <dl class="meta">
+        <div><dt>Chip</dt><dd>ESP32-C3</dd></div>
+        <div><dt>Flash</dt><dd>4 MB</dd></div>
+        <div><dt>Offset</dt><dd>0x0</dd></div>
+      </dl>
+    </section>
+
+    <section class="grid">
+      <article class="small-card">
+        <h3>Before you flash</h3>
+        <ol>
+          <li>Use a USB data cable — not a charge-only cable.</li>
+          <li>Close serial monitors or other flashers using the board.</li>
+          <li>If no port appears, hold <code>BOOT</code>, tap <code>RESET</code>, then release <code>BOOT</code>.</li>
+          <li>After flashing, the OLED shows the C3-NET splash and the new home screen.</li>
+        </ol>
+      </article>
+
+      <article class="small-card">
+        <h3>Controls</h3>
+        <ul>
+          <li><strong>UP / DOWN</strong> — change menu item or page; in Help, switch pages.</li>
+          <li><strong>SELECT</strong> — open / confirm, pause or cycle; in Help, next page.</li>
+          <li><strong>Hold SELECT</strong> — go back one menu level / exit to home.</li>
+        </ul>
+        <p style="margin-top:12px">Pins: OLED on GPIO8/GPIO9, buttons on GPIO0/GPIO1/GPIO2.</p>
+      </article>
+
+      <article class="small-card">
+        <h3>Run the flasher locally</h3>
+        <pre>cd C3-net
+./serve.sh</pre>
+        <p>Then open <a href="http://localhost:8000">http://localhost:8000</a>. Web Serial works on <code>localhost</code> without HTTPS.</p>
+      </article>
+
+      <article class="small-card">
+        <h3>Manual USB flash</h3>
+        <pre>./flash.sh</pre>
+        <p>Writes the merged image with esptool to <code>/dev/ttyACM0</code> by default. Pass another port as the first argument if needed.</p>
+      </article>
+    </section>
+
+    <p class="sha">SHA-256 8a491edde4ca03b2aafb32f0a15c79667d5cc9052af84d4b9ac31d34f179044c</p>
+    <footer>C3-net · Minimal OLED WiFi pentest suite for ESP32-C3 SuperMini</footer>
+  </main>
+</body>
+</html>

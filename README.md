@@ -2,6 +2,8 @@
 
 https://github.com/fsrvr/C3-net
 
+**Web flasher:** https://fsrvr.github.io/C3-net/
+
 Minimal Wi-Fi penetration-testing firmware written in pure C for the **ESP32-C3 SuperMini** with a 128x64 I2C OLED and three buttons. It is inspired by Bruce firmware and trimmed down to a focused set of Wi-Fi tools with animated OLED UI.
 
 ## Hardware
@@ -11,8 +13,8 @@ Minimal Wi-Fi penetration-testing firmware written in pure C for the **ESP32-C3 
   - Auto-detects the I2C SDA/SCL pins on boot, including all ESP32-C3 GPIO pairs
   - Verified on this build: `SDA=GPIO8`, `SCL=GPIO9`
 - Three active-low buttons wired to GND:
-  - `UP` = GPIO0
-  - `DOWN` = GPIO1
+  - `UP` = GPIO1
+  - `DOWN` = GPIO0
   - `SELECT` = GPIO2 (strapping pin; do not hold it at reset)
 - USB-C CDC/JTAG serial on `/dev/ttyACM0` for flashing and logs
 
@@ -20,26 +22,34 @@ Minimal Wi-Fi penetration-testing firmware written in pure C for the **ESP32-C3 
 
 - `UP` / `DOWN`: move through menus and lists
 - `SELECT`: open an app/item, start an attack, or toggle/cycle in attack screens
-- Long-press `SELECT` (700 ms): leave the current app and return to the menu
-- In the Evil Portal submenu, long-press `SELECT` returns to the main menu
+- Long-press `SELECT` (700 ms): leave the current app/screen and go back one menu level
 
 ## UI and Animations
 
 - Compact 1-bit macOS-inspired UI: hairline header/footer rules, inset rounded selection pills, rounded status pills, and a persistent bottom `< Back` pill in apps/submenus
 - Stylized splash wordmark **C3-NET** enlarged inside an animated oval outline: every letter scales progressively so the whole word forms an oval silhouette (small ends, large center), with orbiting dot, pop-in letters, subtitle, and progress bar
-- Carousel home menu: previous item small on top, selected item large in a rounded pill in the middle, next item small on the bottom; selection uses a smooth cubic slide-in with no overshoot bounce
+- Three-level menu system: text-only main menu (`Wifi`, `BLE`, `About`, `Games`, `Help`), `Wifi` tools submenu, and `Evil Portal` submenu; centered big condensed labels, page-dot indicators, and a compact `< Back` pill on submenus
+- Minimal icon-first app pages: `Beacon Flood` uses a broadcast star burst, `Evil Portal` a globe, and `Rogue AP` a padlock; `Deauth` is text-only with its label vertically centered
+- App changes animate with a full-screen horizontal slide (200 ms cubic ease-in-out, 128 px travel): the outgoing page exits left/right while the incoming page enters from the opposite edge
 - Attack screens use animations: sliding/deauth skull arcs, beacon channel map and counter, padlock open/close, pulsing captured-credential pills, scrolling long credentials, and a softly bobbing site badge in Evil Portal
 
 ## Menu Structure
 
 ```text
 C3-net v2.0.0
-├── Deauth
-├── Beacon Flood
-└── Evil Portal
-    ├── Rogue AP
-    └── Evil Portal
+├── Wifi
+│   ├── Deauth
+│   ├── Beacon Flood
+│   └── Evil Portal
+│       ├── Rogue AP
+│       └── Evil Portal
+├── BLE                          # placeholder (coming soon)
+├── About                        # version, MIT License, github.com/fsrvr
+├── Games                        # placeholder (coming soon)
+└── Help                         # 7-page controls & usage guide
 ```
+
+`About` shows the project version, `MIT License`, and `github.com/fsrvr` (see `LICENSE`). `Help` pages cover button controls, the main menu, Wi-Fi tools, and each tool's controls; `UP`/`DOWN` or `SELECT` flips pages, long-press `SELECT` backs out.
 
 ## Features
 
@@ -116,6 +126,20 @@ idf.py build
 idf.py -p /dev/ttyACM0 flash monitor
 ```
 
+### Browser flasher
+
+The Web Serial flasher is hosted with GitHub Pages at **https://fsrvr.github.io/C3-net/**. Open it in desktop Chrome/Edge/Chromium, connect the ESP32-C3 over USB, and click **Connect & flash C3-net**.
+
+The site source is in this repository at the root (`index.html`, `manifest.json`, `icon.svg`, `firmware/c3-net.bin`). It serves the merged ESP32-C3 image at offset `0x0` using ESP Web Tools. To regenerate the hosted image and preview locally:
+
+```bash
+idf.py merge-bin
+cp build/merged-binary.bin firmware/c3-net.bin
+./serve.sh         # http://localhost:8000
+```
+
+For command-line flashing without a browser, run `./flash.sh [/dev/ttyACM0]`.
+
 Project configuration:
 
 - Target: `esp32c3`
@@ -149,7 +173,7 @@ bruce-c3/                          # GitHub repository: C3-net
 ├── tools/
 │   └── patch_wifi_lib.py          # regenerates the patched archive
 └── main/
-    ├── main.c                     # boot, C3-nEt splash, animated menu tree
+    ├── main.c                     # boot, C3-NET splash, main/Wifi/Evil Portal menus, BLE/About/Games/Help screens
     ├── config.h                   # pins, button timing, branding (C3-net v2.0.0)
     ├── display/
     │   ├── ssd1306.c/.h           # OLED driver with I2C pin auto-probe
@@ -173,4 +197,5 @@ bruce-c3/                          # GitHub repository: C3-net
 ## Usage Notes
 
 - Use this firmware only on networks you own or have explicit permission to test.
+- License: MIT (see `LICENSE`).
 - The patched driver is specific to the ESP32-C3 build of ESP-IDF v6.1.1.

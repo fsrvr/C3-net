@@ -7,3 +7,5 @@ build/
 *.a.tmp
 sdkconfig.old
 .git/
+
+!firmware/c3-net.bin

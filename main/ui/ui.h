@@ -15,6 +15,7 @@ void ui_center(int y, const char *s);
 void ui_big_text(int x, int y, const char *s);
 void ui_big_center(int y, const char *s);
 void ui_draw_bitmap16(int x, int y, const uint16_t *rows, bool invert);
+void ui_draw_bitmap32(int x, int y, const uint32_t *rows, bool invert);
 void ui_arc(int cx, int cy, int r, int start_deg, int end_deg);
 void ui_ellipse(int cx, int cy, int rx, int ry);
 void ui_ellipse_arc(int cx, int cy, int rx, int ry, float start_deg, float end_deg);
