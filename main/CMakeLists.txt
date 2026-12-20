@@ -13,6 +13,7 @@ idf_component_register(
         "apps/beacon_flood.c"
         "apps/rogue_ap.c"
         "apps/evil_portal_app.c"
+        "apps/guardian.c"
     INCLUDE_DIRS
         "."
         "display"

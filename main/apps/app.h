@@ -13,3 +13,4 @@ extern const app_t app_deauth;
 extern const app_t app_beacon_flood;
 extern const app_t app_rogue_ap;
 extern const app_t app_evil_portal;
+extern const app_t app_guardian;

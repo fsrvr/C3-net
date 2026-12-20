@@ -57,6 +57,17 @@ static const uint32_t s_icon_deauth[32] = {
     0x000E0FF8, 0x000E1F7C, 0x00001E3C, 0x00001C1C,
     0x00000000, 0x00000000, 0x00000000, 0x00000000,
 };
+static const uint32_t s_icon_guardian[32] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x0FFFFFF0, 0x0C000030, 0x0C000030,
+    0x0C000030, 0x0C000030, 0x0C000030, 0x0C000030,
+    0x0C07E030, 0x0C300C30, 0x0C43C230, 0x0CC3C330,
+    0x0EC3C370, 0x0643C260, 0x06300C60, 0x0307E0C0,
+    0x030000C0, 0x01800180, 0x01C00380, 0x00C00300,
+    0x00600600, 0x00300C00, 0x00181800, 0x000C3000,
+    0x0007E000, 0x00018000, 0x00000000, 0x00000000,
+};
+
 static const uint32_t s_icon_beacon[32] = {
     0x00000000, 0x00000000, 0x00000000, 0x00000000,
     0x00000000, 0x00000000, 0x06000060, 0x0F0000F0,
@@ -168,7 +179,7 @@ static void splash(void)
 
 static int menu_count(void)
 {
-    const int counts[] = { 5, 3, 2 };
+    const int counts[] = { 5, 4, 2 };
     return counts[s_level];
 }
 
@@ -179,7 +190,7 @@ static const char *menu_item(int i)
         return items[i];
     }
     if (s_level == 1) {
-        static const char *const items[] = { "Deauth", "Beacon Flood", "Evil Portal" };
+        static const char *const items[] = { "Deauth", "Beacon Flood", "Evil Portal", "Guardian" };
         return items[i];
     }
     static const char *const items[] = { "Rogue AP", "Evil Portal" };
@@ -192,7 +203,10 @@ static const app_t *menu_item_app(int i)
         if (i == 0) {
             return &app_deauth;
         }
-        return i == 1 ? &app_beacon_flood : NULL;
+        if (i == 1) {
+            return &app_beacon_flood;
+        }
+        return i == 3 ? &app_guardian : NULL;
     }
     if (s_level == 2) {
         return i == 0 ? &app_rogue_ap : &app_evil_portal;
@@ -225,7 +239,7 @@ static int menu_anim_dist(int64_t now_ms)
 static const uint32_t *menu_icon(int i)
 {
     if (s_level == 1) {
-        static const uint32_t *const icons[] = { s_icon_deauth, s_icon_beacon, s_icon_portal };
+        static const uint32_t *const icons[] = { s_icon_deauth, s_icon_beacon, s_icon_portal, s_icon_guardian };
         return icons[i];
     }
     if (s_level == 2) {
@@ -334,7 +348,7 @@ static void menu_move(int dir)
     begin_menu_anim(old, now_sel, dir, steps);
 }
 
-#define HELP_PAGES 7
+#define HELP_PAGES 8
 
 static const char *const s_help_pages[HELP_PAGES][5] = {
     {
@@ -385,6 +399,13 @@ static const char *const s_help_pages[HELP_PAGES][5] = {
         "Captures user/pass",
         "SELECT: cycle page",
         "Hold SELECT: go back",
+    },
+    {
+        "Guardian: monitor",
+        "All: hop 1-13 ch",
+        "Select: lock an AP",
+        "Alerts: deauth/flood",
+        "OK: reset counters",
     },
 };
 

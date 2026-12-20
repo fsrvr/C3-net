@@ -37,6 +37,7 @@ It is built for controlled security testing and learning: scanning nearby networ
   <img src="https://img.shields.io/badge/Wi--Fi-1f6feb?style=flat"/>
   <img src="https://img.shields.io/badge/Deauth-1f6feb?style=flat"/>
   <img src="https://img.shields.io/badge/Beacon%20Flood-1f6feb?style=flat"/>
+  <img src="https://img.shields.io/badge/Guardian-1f6feb?style=flat"/>
   <img src="https://img.shields.io/badge/Evil%20Portal-1f6feb?style=flat"/>
   <img src="https://img.shields.io/badge/OLED-333333?style=flat"/>
 </p>
@@ -50,6 +51,7 @@ It is built for controlled security testing and learning: scanning nearby networ
 | --- | --- |
 | Deauth | Choose Deauth AP, Deauth Client, or Deauth All. AP and Client modes scan for a target; Client mode discovers devices on the selected AP. Deauth All attacks every scanned AP without displaying any SSIDs |
 | Beacon Flood | Floods the area with fake SSIDs while hopping channels 1-13 with a live channel map and counter |
+| Guardian | Passive Wi-Fi monitor that detects deauth/disassociation attacks and beacon floods, either across all channels (1-13) or locked to a selected AP. `SELECT` resets counters |
 | Rogue AP | Clones a target AP's SSID on the same channel, runs a captive portal, and deauths clients from the original AP |
 | Evil Portal | Open evil AP with preset or custom SSID and selectable Google, Yahoo, Instagram, or Facebook login pages; captures `user`/`pass` credentials |
 
@@ -76,7 +78,7 @@ Games menu placeholder — coming soon.
 
 | Screen | Description |
 | --- | --- |
-| Help | 7-page in-firmware guide covering controls, menus, and each Wi-Fi tool; `UP`/`DOWN` or `SELECT` flips pages |
+| Help | 8-page in-firmware guide covering controls, menus, and each Wi-Fi tool; `UP`/`DOWN` or `SELECT` flips pages |
 | About | Firmware version, `MIT License`, and `github.com/fsrvr` |
 
 </details>
@@ -95,9 +97,10 @@ C3-net v2.0.0
 ├── Wifi
 │   ├── Deauth
 │   ├── Beacon Flood
-│   └── Evil Portal
-│       ├── Rogue AP
-│       └── Evil Portal
+│   ├── Evil Portal
+│   │   ├── Rogue AP
+│   │   └── Evil Portal
+│   └── Guardian
 ├── BLE
 ├── About
 ├── Games
