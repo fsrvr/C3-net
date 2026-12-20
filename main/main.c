@@ -20,13 +20,18 @@
 
 typedef enum {
     SCREEN_NONE = 0,
-    SCREEN_BLE,
     SCREEN_ABOUT,
     SCREEN_GAMES,
     SCREEN_HELP,
 } screen_t;
 
+typedef enum {
+    MENU_BRANCH_WIFI = 0,
+    MENU_BRANCH_BLE,
+} menu_branch_t;
+
 static int s_level;
+static menu_branch_t s_branch;
 static int s_sel[3];
 static const app_t *s_cur;
 static screen_t s_screen;
@@ -98,6 +103,36 @@ static const uint32_t s_icon_rogue[32] = {
     0x03FC3FC0, 0x03FC3FC0, 0x03FE7FC0, 0x03FE7FC0,
     0x03FE7FC0, 0x03FFFFC0, 0x03FFFFC0, 0x01FFFF80,
     0x00FFFF00, 0x00000000, 0x00000000, 0x00000000,
+};
+static const uint32_t s_icon_ble_apple[32] = {
+    0x00000000, 0x00003E00, 0x00007F00, 0x0000FF80,
+    0x0000FF80, 0x0002BF80, 0x00021F80, 0x00061F00,
+    0x00440C00, 0x00C00F00, 0x03C00F80, 0x03C00FC0,
+    0x07E01FC0, 0x07F01F80, 0x0FF87F80, 0x0FFFFF00,
+    0x0FFFFF00, 0x0FFFFF00, 0x0FFFFF00, 0x0FFFFF80,
+    0x0FFFFF80, 0x07FFFFC0, 0x07FFFFC0, 0x03FFFFC0,
+    0x03FFFF80, 0x01FFFF00, 0x007FFE00, 0x003FF800,
+    0x000FE000, 0x00000000, 0x00000000, 0x00000000,
+};
+static const uint32_t s_icon_ble_android[32] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x010000C0, 0x01800180, 0x00C7F100, 0x00FFFF00,
+    0x007FFE00, 0x00FFFF00, 0x01FFFF80, 0x03FFFFC0,
+    0x03EFF7C0, 0x03C7E3E0, 0x07E7F3E0, 0x07FFFFE0,
+    0x07FFFFE0, 0x07FFFFE0, 0x07FFFFE0, 0x00000000,
+    0x00000000, 0x1DFFFFB8, 0x1DFFFFB8, 0x1DFFFFB8,
+    0x1DFFFFB8, 0x1DFFFFB8, 0x1DFFFFB8, 0x00000000,
+    0x00700E00, 0x00700E00, 0x00700E00, 0x00700E00,
+};
+static const uint32_t s_icon_ble_auto[32] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x003FFC00, 0x007FFE00, 0x00618600, 0x00E18700,
+    0x00E18300, 0x00C18380, 0x01C18380, 0x018181C0,
+    0x3FFFFFFE, 0x7FFFFFFE, 0x7FFFFFF0, 0x7FFFFFF0,
+    0x7FFFFFFE, 0x7FFFFFFE, 0x7E7FFE7E, 0x7C3FFC3E,
+    0x0C380C38, 0x0C300C30, 0x0E700E70, 0x07E007E0,
+    0x03C003C0, 0x00000000, 0x00000000, 0x00000000,
 };
 static void splash(void)
 {
@@ -179,8 +214,13 @@ static void splash(void)
 
 static int menu_count(void)
 {
-    const int counts[] = { 5, 4, 2 };
-    return counts[s_level];
+    if (s_level == 0) {
+        return 5;
+    }
+    if (s_level == 1) {
+        return s_branch == MENU_BRANCH_BLE ? 3 : 4;
+    }
+    return 2;
 }
 
 static const char *menu_item(int i)
@@ -190,6 +230,10 @@ static const char *menu_item(int i)
         return items[i];
     }
     if (s_level == 1) {
+        if (s_branch == MENU_BRANCH_BLE) {
+            static const char *const items[] = { "Apple Spam", "Android Spam", "Android Auto" };
+            return items[i];
+        }
         static const char *const items[] = { "Deauth", "Beacon Flood", "Evil Portal", "Guardian" };
         return items[i];
     }
@@ -200,6 +244,15 @@ static const char *menu_item(int i)
 static const app_t *menu_item_app(int i)
 {
     if (s_level == 1) {
+        if (s_branch == MENU_BRANCH_BLE) {
+            if (i == 0) {
+                return &app_ble_apple;
+            }
+            if (i == 1) {
+                return &app_ble_android;
+            }
+            return &app_ble_auto;
+        }
         if (i == 0) {
             return &app_deauth;
         }
@@ -239,6 +292,10 @@ static int menu_anim_dist(int64_t now_ms)
 static const uint32_t *menu_icon(int i)
 {
     if (s_level == 1) {
+        if (s_branch == MENU_BRANCH_BLE) {
+            static const uint32_t *const icons[] = { s_icon_ble_apple, s_icon_ble_android, s_icon_ble_auto };
+            return icons[i];
+        }
         static const uint32_t *const icons[] = { s_icon_deauth, s_icon_beacon, s_icon_portal, s_icon_guardian };
         return icons[i];
     }
@@ -348,7 +405,7 @@ static void menu_move(int dir)
     begin_menu_anim(old, now_sel, dir, steps);
 }
 
-#define HELP_PAGES 8
+#define HELP_PAGES 10
 
 static const char *const s_help_pages[HELP_PAGES][5] = {
     {
@@ -407,6 +464,20 @@ static const char *const s_help_pages[HELP_PAGES][5] = {
         "Alerts: deauth/flood",
         "OK: reset counters",
     },
+    {
+        "BLE: spam menu",
+        "Apple: Apple ads",
+        "Android: Fast Pair",
+        "Auto: Android Auto",
+        "Hold SELECT: go back",
+    },
+    {
+        "BLE apps: spam ads",
+        "SELECT: pause/resume",
+        "Rotates MAC+payload",
+        "Apple/Android/Auto",
+        "Hold SELECT: go back",
+    },
 };
 
 static void draw_empty_screen(const char *title)
@@ -443,9 +514,6 @@ static void draw_screen(void)
 {
     ssd1306_clear();
     switch (s_screen) {
-    case SCREEN_BLE:
-        draw_empty_screen("BLE");
-        break;
     case SCREEN_ABOUT:
         draw_about_screen();
         break;
@@ -497,11 +565,15 @@ static void menu_handle_event(btn_event_t evt)
     } else if (evt == BTN_EVT_SELECT) {
         if (s_level == 0) {
             if (sel == 0) {
+                s_branch = MENU_BRANCH_WIFI;
                 s_level = 1;
                 s_animating = false;
                 draw_home_static();
             } else if (sel == 1) {
-                screen_open(SCREEN_BLE);
+                s_branch = MENU_BRANCH_BLE;
+                s_level = 1;
+                s_animating = false;
+                draw_home_static();
             } else if (sel == 2) {
                 screen_open(SCREEN_ABOUT);
             } else if (sel == 3) {
@@ -511,7 +583,7 @@ static void menu_handle_event(btn_event_t evt)
             }
             return;
         }
-        if (s_level == 1 && sel == 2) {
+        if (s_level == 1 && s_branch == MENU_BRANCH_WIFI && sel == 2) {
             s_level = 2;
             s_animating = false;
             draw_home_static();

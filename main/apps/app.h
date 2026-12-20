@@ -14,3 +14,6 @@ extern const app_t app_beacon_flood;
 extern const app_t app_rogue_ap;
 extern const app_t app_evil_portal;
 extern const app_t app_guardian;
+extern const app_t app_ble_apple;
+extern const app_t app_ble_android;
+extern const app_t app_ble_auto;

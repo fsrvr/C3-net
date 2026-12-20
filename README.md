@@ -26,7 +26,7 @@
 
 C3-net is a minimal Wi-Fi penetration-testing firmware written in pure C for the **ESP32-C3 SuperMini** with a 128x64 I2C OLED and three buttons. It is inspired by Bruce firmware and trimmed down to a focused set of Wi-Fi tools with an animated OLED UI.
 
-It is built for controlled security testing and learning: scanning nearby networks, demonstrating deauthentication and beacon floods, cloning an access point, and running captive portal scenarios.
+It is built for controlled security testing and learning: scanning nearby networks, demonstrating deauthentication and beacon floods, cloning an access point, running captive portal scenarios, and broadcasting BLE spam advertisements.
 
 > [!WARNING]
 > Use this firmware only on networks you own or have explicit permission to test. Some features may violate local laws.
@@ -62,7 +62,13 @@ Portal submissions receive brand-styled incorrect-password/reset pages, while ca
 <details>
 <summary><strong>BLE</strong></summary>
 
-BLE menu placeholder — coming soon.
+| Tool | Description |
+| --- | --- |
+| Apple Spam | Broadcasts rotating Apple proximity-pairing advertisements for AirPods, Beats, Apple TV, HomePod, setup prompts, and Vision Pro |
+| Android Spam | Broadcasts rotating Google Fast Pair advertisements for popular earbuds, headphones, wearables, and Android phones |
+| Android Auto | Broadcasts rotating Fast Pair advertisements that trigger Android Auto setup prompts |
+
+Each BLE app rotates its random advertiser address and payload continuously; `SELECT` pauses or resumes broadcasting, and captured values are shown on the OLED.
 
 </details>
 
@@ -78,7 +84,7 @@ Games menu placeholder — coming soon.
 
 | Screen | Description |
 | --- | --- |
-| Help | 8-page in-firmware guide covering controls, menus, and each Wi-Fi tool; `UP`/`DOWN` or `SELECT` flips pages |
+| Help | 10-page in-firmware guide covering controls, menus, Wi-Fi, and BLE tools; `UP`/`DOWN` or `SELECT` flips pages |
 | About | Firmware version, `MIT License`, and `github.com/fsrvr` |
 
 </details>
@@ -102,6 +108,9 @@ C3-net v2.0.0
 │   │   └── Evil Portal
 │   └── Guardian
 ├── BLE
+│   ├── Apple Spam
+│   ├── Android Spam
+│   └── Android Auto
 ├── About
 ├── Games
 └── Help

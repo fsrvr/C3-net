@@ -14,6 +14,7 @@ idf_component_register(
         "apps/rogue_ap.c"
         "apps/evil_portal_app.c"
         "apps/guardian.c"
+        "apps/ble_spam.c"
     INCLUDE_DIRS
         "."
         "display"
@@ -31,6 +32,7 @@ idf_component_register(
         lwip
         spi_flash
         log
+        bt
 )
 
 idf_build_set_property(LINK_OPTIONS "-Wl,--whole-archive" APPEND)
