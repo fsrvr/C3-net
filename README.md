@@ -64,11 +64,11 @@ Portal submissions receive brand-styled incorrect-password/reset pages, while ca
 
 | Tool | Description |
 | --- | --- |
-| Apple Spam | Broadcasts rotating Apple proximity-pairing advertisements for AirPods, Beats, Apple TV, HomePod, setup prompts, and Vision Pro |
+| Apple Spam | Fused Apple/iPhone menu: broadcast all Apple ads, broadcast Apple popup actions to all iPhones, or scan nearby Apple devices and pick one iPhone target |
 | Android Spam | Broadcasts rotating Google Fast Pair advertisements for popular earbuds, headphones, wearables, and Android phones |
 | Android Auto | Broadcasts rotating Fast Pair advertisements that trigger Android Auto setup prompts |
 
-Each BLE app rotates its random advertiser address and payload continuously; `SELECT` pauses or resumes broadcasting, and captured values are shown on the OLED.
+Each BLE app rotates its random advertiser address and payload continuously; `SELECT` pauses or resumes broadcasting, and captured values are shown on the OLED. The Apple `Pick 1 iPhone` target mode scans for nearby Apple devices and uses scan-response filtering so only the selected device receives the popup payload.
 
 </details>
 
@@ -108,7 +108,7 @@ C3-net v2.0.0
 │   │   └── Evil Portal
 │   └── Guardian
 ├── BLE
-│   ├── Apple Spam
+│   ├── Apple Spam (All Apple / All iPhones / Pick 1 iPhone)
 │   ├── Android Spam
 │   └── Android Auto
 ├── About

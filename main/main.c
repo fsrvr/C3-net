@@ -246,7 +246,7 @@ static const app_t *menu_item_app(int i)
     if (s_level == 1) {
         if (s_branch == MENU_BRANCH_BLE) {
             if (i == 0) {
-                return &app_ble_apple;
+                return &app_ble_spam;
             }
             if (i == 1) {
                 return &app_ble_android;
@@ -466,16 +466,16 @@ static const char *const s_help_pages[HELP_PAGES][5] = {
     },
     {
         "BLE: spam menu",
-        "Apple: Apple ads",
+        "Apple: fuse Apple+iPhone",
         "Android: Fast Pair",
         "Auto: Android Auto",
         "Hold SELECT: go back",
     },
     {
-        "BLE apps: spam ads",
-        "SELECT: pause/resume",
-        "Rotates MAC+payload",
-        "Apple/Android/Auto",
+        "Apple Spam: menu",
+        "Spam All Apple",
+        "Spam All iPhones",
+        "Pick 1 iPhone (scan)",
         "Hold SELECT: go back",
     },
 };
