@@ -94,7 +94,7 @@ static void draw_over(void)
     snprintf(buf, sizeof(buf), "%d", s_score);
     ui_big_center(25, buf);
     ui_center(43, "SCORE");
-    ui_footer("UP:retry DN:menu OK:exit");
+    ui_footer("UP:R DN:M OK:Exit");
     ssd1306_flush();
 }
 

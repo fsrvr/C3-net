@@ -1208,7 +1208,7 @@ static bool ble_stack_start(void)
 static void draw_menu(void)
 {
     ssd1306_clear();
-    ui_header("BLE Spam");
+    ui_header("Apple Spam");
 
     if (s_init_failed) {
         ui_center(26, "BLE init failed");

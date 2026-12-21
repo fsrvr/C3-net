@@ -42,7 +42,6 @@ static int s_anim_from;
 static int s_anim_to;
 static int s_anim_dir;
 static bool s_anim_linear;
-static int s_anim_linear_dir;
 static int s_anim_travel;
 static int s_anim_duration_ms;
 static int64_t s_anim_start_ms;
@@ -383,7 +382,13 @@ static void draw_home_frame(int from_idx, int to_idx, int dist)
         if (s_anim_linear) {
             int count = menu_count();
             for (int i = 0; i < count; i++) {
-                int dx = (i - from_idx) * MENU_TRAVEL - s_anim_linear_dir * dist;
+                int off = i - from_idx;
+                if (s_anim_dir > 0 && off < 0) {
+                    off += count;
+                } else if (s_anim_dir < 0 && off > 0) {
+                    off -= count;
+                }
+                int dx = off * MENU_TRAVEL - s_anim_dir * dist;
                 if (dx > -MENU_TRAVEL && dx < MENU_TRAVEL) {
                     draw_home_page(i, dx);
                 }
@@ -439,7 +444,6 @@ static void begin_menu_anim(int from_idx, int to_idx, int dir, int steps)
     s_anim_to = to_idx;
     s_anim_dir = dir;
     s_anim_linear = count > 2 && steps > 1;
-    s_anim_linear_dir = to_idx > from_idx ? 1 : -1;
     s_anim_travel = MENU_TRAVEL * steps;
     s_anim_duration_ms = MENU_ANIM_MS * steps;
     s_anim_start_ms = esp_timer_get_time() / 1000;
@@ -466,7 +470,7 @@ static void menu_move(int dir)
     }
 }
 
-#define HELP_PAGES 10
+#define HELP_PAGES 11
 
 static const char *const s_help_pages[HELP_PAGES][5] = {
     {
@@ -538,6 +542,13 @@ static const char *const s_help_pages[HELP_PAGES][5] = {
         "Spam All iPhones",
         "Spam Apple+iPhone",
         "Hold SELECT: go back",
+    },
+    {
+        "Games: 4 titles",
+        "UP/DN: move",
+        "SELECT: play",
+        "In game: UP/DN only",
+        "SELECT: exit game",
     },
 };
 
@@ -628,11 +639,15 @@ static void menu_handle_event(btn_event_t evt)
             if (sel == 0) {
                 s_branch = MENU_BRANCH_WIFI;
                 s_level = 1;
+                s_sel[1] = 0;
+                s_sel[2] = 0;
                 s_animating = false;
                 draw_home_static();
             } else if (sel == 1) {
                 s_branch = MENU_BRANCH_BLE;
                 s_level = 1;
+                s_sel[1] = 0;
+                s_sel[2] = 0;
                 s_animating = false;
                 draw_home_static();
             } else if (sel == 2) {
@@ -650,12 +665,14 @@ static void menu_handle_event(btn_event_t evt)
         }
         if (s_level == 1 && s_branch == MENU_BRANCH_WIFI && sel == 2) {
             s_level = 2;
+            s_sel[2] = 0;
             s_animating = false;
             draw_home_static();
             return;
         }
         if (s_level == 1 && s_branch == MENU_BRANCH_BLE && sel == 1) {
             s_level = 2;
+            s_sel[2] = 0;
             s_animating = false;
             draw_home_static();
             return;
