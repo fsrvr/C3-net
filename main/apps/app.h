@@ -17,3 +17,7 @@ extern const app_t app_guardian;
 extern const app_t app_ble_spam;
 extern const app_t app_ble_android;
 extern const app_t app_ble_auto;
+extern const app_t app_ble_google;
+extern const app_t app_ble_xiaomi;
+extern const app_t app_ble_other;
+extern const app_t app_ble_all_android;

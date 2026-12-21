@@ -220,6 +220,9 @@ static int menu_count(void)
     if (s_level == 1) {
         return s_branch == MENU_BRANCH_BLE ? 3 : 4;
     }
+    if (s_level == 2) {
+        return s_branch == MENU_BRANCH_BLE ? 5 : 2;
+    }
     return 2;
 }
 
@@ -231,10 +234,14 @@ static const char *menu_item(int i)
     }
     if (s_level == 1) {
         if (s_branch == MENU_BRANCH_BLE) {
-            static const char *const items[] = { "Apple Spam", "Android Spam", "Android Auto" };
+            static const char *const items[] = { "Apple Spam", "Spam Androids", "Android Auto" };
             return items[i];
         }
         static const char *const items[] = { "Deauth", "Beacon Flood", "Evil Portal", "Guardian" };
+        return items[i];
+    }
+    if (s_branch == MENU_BRANCH_BLE) {
+        static const char *const items[] = { "All Androids", "Samsung", "Google", "Xiaomi", "Other Android" };
         return items[i];
     }
     static const char *const items[] = { "Rogue AP", "Evil Portal" };
@@ -248,10 +255,10 @@ static const app_t *menu_item_app(int i)
             if (i == 0) {
                 return &app_ble_spam;
             }
-            if (i == 1) {
-                return &app_ble_android;
+            if (i == 2) {
+                return &app_ble_auto;
             }
-            return &app_ble_auto;
+            return NULL;
         }
         if (i == 0) {
             return &app_deauth;
@@ -262,6 +269,21 @@ static const app_t *menu_item_app(int i)
         return i == 3 ? &app_guardian : NULL;
     }
     if (s_level == 2) {
+        if (s_branch == MENU_BRANCH_BLE) {
+            if (i == 0) {
+                return &app_ble_all_android;
+            }
+            if (i == 1) {
+                return &app_ble_android;
+            }
+            if (i == 2) {
+                return &app_ble_google;
+            }
+            if (i == 3) {
+                return &app_ble_xiaomi;
+            }
+            return &app_ble_other;
+        }
         return i == 0 ? &app_rogue_ap : &app_evil_portal;
     }
     return NULL;
@@ -300,6 +322,9 @@ static const uint32_t *menu_icon(int i)
         return icons[i];
     }
     if (s_level == 2) {
+        if (s_branch == MENU_BRANCH_BLE) {
+            return s_icon_ble_android;
+        }
         return i == 0 ? s_icon_rogue : s_icon_portal;
     }
     return NULL;
@@ -319,8 +344,34 @@ static void draw_home_page(int idx, int dx)
     ui_big_condensed((OLED_WIDTH - w) / 2 + dx, label_y, label, true);
 }
 
+static void draw_android_list(void)
+{
+    ssd1306_clear();
+    int count = menu_count();
+    int sel = s_sel[s_level];
+    int start_y = 7;
+    int row_h = 9;
+    for (int i = 0; i < count; i++) {
+        int y = start_y + i * row_h;
+        if (i == sel) {
+            ssd1306_fill_rect(0, y - 1, OLED_WIDTH, 9, true);
+            ssd1306_draw_text(4, y, menu_item(i), false);
+        } else {
+            ssd1306_draw_text(4, y, menu_item(i), true);
+        }
+    }
+    ui_fill_round_rect(86, 54, 40, 9);
+    ssd1306_draw_text(88, 55, "< Back", false);
+    ssd1306_flush();
+}
+
 static void draw_home_frame(int from_idx, int to_idx, int dist)
 {
+    if (s_level == 2 && s_branch == MENU_BRANCH_BLE) {
+        draw_android_list();
+        return;
+    }
+
     ssd1306_clear();
 
     if (dist >= 0) {
@@ -344,7 +395,7 @@ static void draw_home_frame(int from_idx, int to_idx, int dist)
 
     int count = menu_count();
     int sel = s_sel[s_level];
-    int widths[5];
+    int widths[8];
     int total = 0;
     for (int i = 0; i < count; i++) {
         widths[i] = (i == sel) ? 8 : 4;
@@ -402,7 +453,12 @@ static void menu_move(int dir)
     bool wrapped = (dir > 0 && old == count - 1) || (dir < 0 && old == 0);
     int steps = (wrapped && count > 2) ? count - 1 : 1;
     s_sel[s_level] = now_sel;
-    begin_menu_anim(old, now_sel, dir, steps);
+    if (s_level == 2 && s_branch == MENU_BRANCH_BLE) {
+        s_animating = false;
+        draw_home_static();
+    } else {
+        begin_menu_anim(old, now_sel, dir, steps);
+    }
 }
 
 #define HELP_PAGES 10
@@ -466,9 +522,9 @@ static const char *const s_help_pages[HELP_PAGES][5] = {
     },
     {
         "BLE: spam menu",
-        "Apple: fuse Apple+iPhone",
-        "Android: Fast Pair",
-        "Auto: Android Auto",
+        "Apple / Auto work",
+        "Androids: Samsung works",
+        "Google/Xiaomi: soon",
         "Hold SELECT: go back",
     },
     {
@@ -584,6 +640,12 @@ static void menu_handle_event(btn_event_t evt)
             return;
         }
         if (s_level == 1 && s_branch == MENU_BRANCH_WIFI && sel == 2) {
+            s_level = 2;
+            s_animating = false;
+            draw_home_static();
+            return;
+        }
+        if (s_level == 1 && s_branch == MENU_BRANCH_BLE && sel == 1) {
             s_level = 2;
             s_animating = false;
             draw_home_static();
