@@ -133,6 +133,56 @@ static const uint32_t s_icon_ble_auto[32] = {
     0x0C380C38, 0x0C300C30, 0x0E700E70, 0x07E007E0,
     0x03C003C0, 0x00000000, 0x00000000, 0x00000000,
 };
+static const uint32_t s_icon_root_wifi[32] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x001FF800,
+    0x00FFFF00, 0x01F81F80, 0x07C003E0, 0x0F0000F0,
+    0x7E07E07E, 0x7C3FFC1E, 0x007FFE00, 0x03F00FC0,
+    0x07C003E0, 0x038001C0, 0x0007E000, 0x003FFC00,
+    0x003C3C00, 0x00018000, 0x0003C000, 0x0003C000,
+    0x0003C000, 0x00000000, 0x00000000, 0x00000000,
+};
+static const uint32_t s_icon_root_ble[32] = {
+    0x00000000, 0x00000000, 0x00000000, 0x0001C000,
+    0x0001E000, 0x0001F000, 0x0001F800, 0x0001FC00,
+    0x0001DE00, 0x00E1CF00, 0x00F1CF80, 0x00F9DF00,
+    0x003FFC00, 0x001FF800, 0x000FF000, 0x0007E000,
+    0x0007E000, 0x000FF000, 0x001FF800, 0x003FFC00,
+    0x0079DE00, 0x00F1CF00, 0x00E1CF80, 0x0041DF00,
+    0x0001FC00, 0x0001F800, 0x0001F000, 0x0001E000,
+    0x0001C000, 0x00008000, 0x00000000, 0x00000000,
+};
+static const uint32_t s_icon_root_about[32] = {
+    0x00000000, 0x00000000, 0x00000000, 0x0007F000,
+    0x003FFC00, 0x00FFFF00, 0x01F81F80, 0x03E007C0,
+    0x0783C1E0, 0x0703C0E0, 0x0F03C0F0, 0x0E018070,
+    0x1E018078, 0x1C03C038, 0x1C03C038, 0x1C03C038,
+    0x1C03C038, 0x1C03C038, 0x1C03C038, 0x1E03C038,
+    0x0E03C070, 0x0F03C070, 0x0703C0E0, 0x0783C1E0,
+    0x03E183C0, 0x01F80F80, 0x00FFFF00, 0x003FFC00,
+    0x000FF000, 0x00000000, 0x00000000, 0x00000000,
+};
+static const uint32_t s_icon_root_games[32] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00FFFF00, 0x03FFFFC0, 0x07FFFFE0, 0x07FFFBF0,
+    0x0F9FF1F0, 0x0F9FF1F0, 0x0E07F1F0, 0x0C03FF30,
+    0x1C07FE18, 0x1F1FFE18, 0x3F9FFF3C, 0x3FFFFFFC,
+    0x3FFFFFFC, 0x3FFC3FFC, 0x3FFC3FFC, 0x1FF81FF8,
+    0x1FF81FF8, 0x0FF00FF0, 0x03E003E0, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+};
+static const uint32_t s_icon_root_help[32] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x07FFFFF0, 0x0FFFFFF8, 0x1FF81FF8,
+    0x1FF00FFC, 0x3FF30FFC, 0x1FFF8FFC, 0x3FFF0FFC,
+    0x3FFE1FFC, 0x3FFC3FFC, 0x3FFC7FFC, 0x3FFFFFFC,
+    0x1FFFFFFC, 0x3FFC7FFC, 0x1FFC7FFC, 0x1FFC7FF8,
+    0x1FFFFFF8, 0x0FFFFFF0, 0x01FFFFC0, 0x00F00000,
+    0x01E00000, 0x01C00000, 0x01800000, 0x01000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+};
 static void splash(void)
 {
     const int frames = 92;
@@ -331,37 +381,14 @@ static const uint32_t *menu_icon(int i)
 
 static void draw_root_icon(int idx, int dx)
 {
-    int cx = OLED_WIDTH / 2 + dx;
-    switch (idx) {
-    case 0:
-        for (int r = 14; r <= 18; r += 4) {
-            ui_arc(cx, 31, r, 215, 325);
-            ui_arc(cx, 31, r + 1, 215, 325);
-        }
-        ui_fill_round_rect(cx - 2, 29, 4, 4);
-        break;
-    case 1:
-        ui_line(cx, 6, cx, 34);
-        ui_line(cx, 6, cx + 10, 13);
-        ui_line(cx + 10, 13, cx, 20);
-        ui_line(cx, 20, cx + 10, 27);
-        ui_line(cx + 10, 27, cx, 34);
-        break;
-    case 2:
-        ui_draw_round_rect(cx - 14, 5, 28, 29);
-        ui_draw_scaled_char(cx - 7, 10, 'i', 3, true);
-        break;
-    case 3:
-        ui_draw_round_rect(cx - 15, 13, 30, 15);
-        ssd1306_fill_rect(cx - 11, 19, 8, 2, true);
-        ssd1306_fill_rect(cx - 8, 16, 2, 8, true);
-        ssd1306_fill_rect(cx + 6, 17, 3, 3, true);
-        ssd1306_fill_rect(cx + 10, 21, 3, 3, true);
-        break;
-    default:
-        ui_draw_scaled_char(cx - 10, 6, '?', 4, true);
-        break;
+    static const uint32_t *const icons[] = {
+        s_icon_root_wifi, s_icon_root_ble, s_icon_root_about,
+        s_icon_root_games, s_icon_root_help,
+    };
+    if (idx < 0 || idx >= (int)(sizeof(icons) / sizeof(icons[0]))) {
+        return;
     }
+    ui_draw_bitmap32(48 + dx, 4, icons[idx], false);
 }
 
 static void draw_home_page(int idx, int dx)
