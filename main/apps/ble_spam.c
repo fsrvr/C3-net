@@ -364,7 +364,7 @@ static int build_fastpair_payload(ble_spam_mode_t mode, uint8_t *out, char *name
         count = ANDROID_COUNT;
     }
 
-    const fastpair_model_t *m = &models[s_fp_pos++ % (uint32_t)count];
+    const fastpair_model_t *m = &models[esp_random() % (uint32_t)count];
     uint32_t model = m->model;
     out[0] = 3;
     out[1] = 0x03;
@@ -572,10 +572,14 @@ static void spam_task(void *arg)
         }
 
         uint32_t dwell_ms = BLE_PAYLOAD_MS;
-        if (targeted || s_mode == BLE_MODE_APPLE || s_mode == BLE_MODE_IPHONE) {
+        if (targeted || s_mode == BLE_MODE_IPHONE) {
             dwell_ms = 400;
+        } else if (s_mode == BLE_MODE_APPLE) {
+            dwell_ms = 50;
         } else if (s_mode == BLE_MODE_ANDROID) {
             dwell_ms = 100;
+        } else if (s_mode == BLE_MODE_AUTO) {
+            dwell_ms = 120;
         }
         vTaskDelay(pdMS_TO_TICKS(dwell_ms));
     }
