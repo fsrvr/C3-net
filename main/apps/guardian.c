@@ -251,11 +251,6 @@ static void draw_no_aps(void)
 static void draw_monitor(void)
 {
     char line[48];
-    uint32_t d_tot, b_tot;
-    portENTER_CRITICAL(&s_mux);
-    d_tot = s_deauth_total;
-    b_tot = s_beacon_total;
-    portEXIT_CRITICAL(&s_mux);
 
     ssd1306_clear();
     if (s_mode == MODE_ALL_CH) {
@@ -286,12 +281,12 @@ static void draw_monitor(void)
     snprintf(line, sizeof(line), "CH:%2d  UB:%d/s", s_channel, s_last_uniq_beacons);
     ui_text(4, 25, line);
 
-    snprintf(line, sizeof(line), "Deauth:%lu/s (%lu)",
-             (unsigned long)s_last_deauth_rate, (unsigned long)d_tot);
+    snprintf(line, sizeof(line), "Deauth %lu/s",
+             (unsigned long)s_last_deauth_rate);
     ui_text(4, 34, line);
 
-    snprintf(line, sizeof(line), "Beacon:%lu/s (%lu)",
-             (unsigned long)s_last_beacon_rate, (unsigned long)b_tot);
+    snprintf(line, sizeof(line), "Beacon %lu/s",
+             (unsigned long)s_last_beacon_rate);
     ui_text(4, 43, line);
 
     ui_footer_back("OK:reset");

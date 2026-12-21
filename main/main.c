@@ -329,14 +329,53 @@ static const uint32_t *menu_icon(int i)
     return NULL;
 }
 
+static void draw_root_icon(int idx, int dx)
+{
+    int cx = OLED_WIDTH / 2 + dx;
+    switch (idx) {
+    case 0:
+        for (int r = 14; r <= 18; r += 4) {
+            ui_arc(cx, 31, r, 215, 325);
+            ui_arc(cx, 31, r + 1, 215, 325);
+        }
+        ui_fill_round_rect(cx - 2, 29, 4, 4);
+        break;
+    case 1:
+        ui_line(cx, 6, cx, 34);
+        ui_line(cx, 6, cx + 10, 13);
+        ui_line(cx + 10, 13, cx, 20);
+        ui_line(cx, 20, cx + 10, 27);
+        ui_line(cx + 10, 27, cx, 34);
+        break;
+    case 2:
+        ui_draw_round_rect(cx - 14, 5, 28, 29);
+        ui_draw_scaled_char(cx - 7, 10, 'i', 3, true);
+        break;
+    case 3:
+        ui_draw_round_rect(cx - 15, 13, 30, 15);
+        ssd1306_fill_rect(cx - 11, 19, 8, 2, true);
+        ssd1306_fill_rect(cx - 8, 16, 2, 8, true);
+        ssd1306_fill_rect(cx + 6, 17, 3, 3, true);
+        ssd1306_fill_rect(cx + 10, 21, 3, 3, true);
+        break;
+    default:
+        ui_draw_scaled_char(cx - 10, 6, '?', 4, true);
+        break;
+    }
+}
+
 static void draw_home_page(int idx, int dx)
 {
-    const uint32_t *icon = menu_icon(idx);
     int label_y = 39;
-    if (icon) {
-        ui_draw_bitmap32(48 + dx, 4, icon, false);
+    if (s_level == 0) {
+        draw_root_icon(idx, dx);
     } else {
-        label_y = 21;
+        const uint32_t *icon = menu_icon(idx);
+        if (icon) {
+            ui_draw_bitmap32(48 + dx, 4, icon, false);
+        } else {
+            label_y = 21;
+        }
     }
     const char *label = menu_item(idx);
     int w = ui_big_condensed_width(label);

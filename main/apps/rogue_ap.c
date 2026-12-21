@@ -108,7 +108,7 @@ static void draw_run(void)
     snprintf(line, sizeof(line), "SSID:%.15s", s_ssid);
     ui_text(2, 11, line);
 
-    snprintf(line, sizeof(line), "CH:%2d Cli:%d Cred:%d", s_channel, clients, creds);
+    snprintf(line, sizeof(line), "CH:%2d C:%d Cr:%d", s_channel, clients, creds);
     ui_text(2, 19, line);
 
     if (creds > 0) {

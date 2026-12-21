@@ -94,7 +94,7 @@ static void buttons_task(void *arg)
 
 void buttons_init(void)
 {
-    s_queue = xQueueCreate(16, sizeof(btn_event_t));
+    s_queue = xQueueCreate(32, sizeof(btn_event_t));
     if (!s_queue) {
         ESP_LOGE(TAG, "queue alloc failed");
         return;

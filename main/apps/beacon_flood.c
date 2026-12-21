@@ -139,8 +139,14 @@ static void draw_flood(void)
         ssd1306_draw_text(OLED_WIDTH - ssd1306_text_width(line) - 2, 2, line, true);
     }
 
-    snprintf(line, sizeof(line), "%05lu", (unsigned long)frames);
-    ui_big_center(14, line);
+    if (s_paused) {
+        if ((s_phase % 2) == 0) {
+            ui_big_center(14, "PAUSED");
+        }
+    } else {
+        snprintf(line, sizeof(line), "%05lu", (unsigned long)frames);
+        ui_big_center(14, line);
+    }
 
     snprintf(line, sizeof(line), "SSID:%.15s", ssid[0] ? ssid : "-");
     ui_text(0, 32, line);
@@ -153,11 +159,6 @@ static void draw_flood(void)
         } else {
             ui_draw_round_rect(x, 44, 7, 7);
         }
-    }
-
-    if (s_paused && (s_phase % 2 == 0)) {
-        ui_fill_round_rect(34, 24, 60, 11);
-        ui_center(26, "PAUSED");
     }
 
     ui_footer_back("OK:pause");

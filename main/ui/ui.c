@@ -138,6 +138,32 @@ void ui_arc(int cx, int cy, int r, int start_deg, int end_deg)
     }
 }
 
+void ui_line(int x0, int y0, int x1, int y1)
+{
+    int dx = x1 - x0;
+    int dy = y1 - y0;
+    int sx = dx < 0 ? -1 : 1;
+    int sy = dy < 0 ? -1 : 1;
+    if (dx < 0) dx = -dx;
+    if (dy < 0) dy = -dy;
+    int err = dx - dy;
+    for (;;) {
+        ssd1306_set_pixel(x0, y0, true);
+        if (x0 == x1 && y0 == y1) {
+            break;
+        }
+        int e2 = err * 2;
+        if (e2 > -dy) {
+            err -= dy;
+            x0 += sx;
+        }
+        if (e2 < dx) {
+            err += dx;
+            y0 += sy;
+        }
+    }
+}
+
 void ui_ellipse_arc(int cx, int cy, int rx, int ry, float start_deg, float end_deg)
 {
     const float pi = 3.14159265f;
