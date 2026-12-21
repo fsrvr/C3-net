@@ -234,10 +234,10 @@ static const char *menu_item(int i)
     }
     if (s_level == 1) {
         if (s_branch == MENU_BRANCH_BLE) {
-            static const char *const items[] = { "Apple Spam", "Spam Androids", "Android Auto" };
+            static const char *const items[] = { "Apple Spam", "Android Spam", "Android Auto" };
             return items[i];
         }
-        static const char *const items[] = { "Deauth", "Beacon Flood", "Evil Portal", "Guardian" };
+        static const char *const items[] = { "Deauth", "Beacon Flood", "AP Attacks", "Guardian" };
         return items[i];
     }
     if (s_branch == MENU_BRANCH_BLE) {
@@ -344,17 +344,18 @@ static void draw_home_page(int idx, int dx)
     ui_big_condensed((OLED_WIDTH - w) / 2 + dx, label_y, label, true);
 }
 
-static void draw_android_list(void)
+static void draw_submenu_list(const char *title)
 {
     ssd1306_clear();
     int count = menu_count();
     int sel = s_sel[s_level];
-    int start_y = 7;
-    int row_h = 9;
+    int start_y = 13;
+    int row_h = 8;
+    ui_header(title);
     for (int i = 0; i < count; i++) {
         int y = start_y + i * row_h;
         if (i == sel) {
-            ssd1306_fill_rect(0, y - 1, OLED_WIDTH, 9, true);
+            ui_fill_round_rect(0, y - 1, OLED_WIDTH, 8);
             ssd1306_draw_text(4, y, menu_item(i), false);
         } else {
             ssd1306_draw_text(4, y, menu_item(i), true);
@@ -368,7 +369,11 @@ static void draw_android_list(void)
 static void draw_home_frame(int from_idx, int to_idx, int dist)
 {
     if (s_level == 2 && s_branch == MENU_BRANCH_BLE) {
-        draw_android_list();
+        draw_submenu_list("Spam Androids");
+        return;
+    }
+    if (s_level == 2 && s_branch == MENU_BRANCH_WIFI) {
+        draw_submenu_list("AP Attacks");
         return;
     }
 
@@ -453,7 +458,7 @@ static void menu_move(int dir)
     bool wrapped = (dir > 0 && old == count - 1) || (dir < 0 && old == 0);
     int steps = (wrapped && count > 2) ? count - 1 : 1;
     s_sel[s_level] = now_sel;
-    if (s_level == 2 && s_branch == MENU_BRANCH_BLE) {
+    if (s_level == 2) {
         s_animating = false;
         draw_home_static();
     } else {
@@ -482,7 +487,7 @@ static const char *const s_help_pages[HELP_PAGES][5] = {
         "Wifi menu",
         "Deauth",
         "Beacon Flood",
-        "Evil Portal (submenu)",
+        "AP Attacks (submenu)",
         "Hold SELECT: go back",
     },
     {
@@ -522,16 +527,16 @@ static const char *const s_help_pages[HELP_PAGES][5] = {
     },
     {
         "BLE: spam menu",
-        "Apple / Auto work",
-        "Androids: Samsung works",
-        "Google/Xiaomi: soon",
+        "Apple / Android / Auto",
+        "Androids: brands",
+        "Google/Xiaomi included",
         "Hold SELECT: go back",
     },
     {
         "Apple Spam: menu",
         "Spam All Apple",
         "Spam All iPhones",
-        "Pick 1 iPhone (scan)",
+        "Spam Apple+iPhone",
         "Hold SELECT: go back",
     },
 };
@@ -633,7 +638,11 @@ static void menu_handle_event(btn_event_t evt)
             } else if (sel == 2) {
                 screen_open(SCREEN_ABOUT);
             } else if (sel == 3) {
-                screen_open(SCREEN_GAMES);
+                s_animating = false;
+                s_cur = &app_games;
+                if (s_cur->enter) {
+                    s_cur->enter();
+                }
             } else {
                 screen_open(SCREEN_HELP);
             }
@@ -720,6 +729,14 @@ void app_main(void)
                     draw_home_static();
                 } else if (s_cur->event) {
                     s_cur->event(evt);
+                    if (s_cur && s_cur->exit_requested && s_cur->exit_requested()) {
+                        if (s_cur->leave) {
+                            s_cur->leave();
+                        }
+                        s_cur = NULL;
+                        s_animating = false;
+                        draw_home_static();
+                    }
                 }
             }
             if (s_cur && s_cur->tick) {

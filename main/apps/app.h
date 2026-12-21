@@ -7,6 +7,7 @@ typedef struct app {
     void (*leave)(void);
     void (*event)(btn_event_t evt);
     void (*tick)(void);
+    bool (*exit_requested)(void);
 } app_t;
 
 extern const app_t app_deauth;
@@ -21,3 +22,4 @@ extern const app_t app_ble_google;
 extern const app_t app_ble_xiaomi;
 extern const app_t app_ble_other;
 extern const app_t app_ble_all_android;
+extern const app_t app_games;

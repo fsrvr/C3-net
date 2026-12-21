@@ -15,6 +15,7 @@ idf_component_register(
         "apps/evil_portal_app.c"
         "apps/guardian.c"
         "apps/ble_spam.c"
+        "apps/games.c"
     INCLUDE_DIRS
         "."
         "display"

@@ -9,6 +9,9 @@ typedef enum {
     BTN_EVT_UP_LONG,
     BTN_EVT_DOWN_LONG,
     BTN_EVT_SELECT_LONG,
+    BTN_EVT_UP_PRESS,
+    BTN_EVT_DOWN_PRESS,
+    BTN_EVT_SELECT_PRESS,
 } btn_event_t;
 
 void buttons_init(void);

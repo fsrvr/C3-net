@@ -75,6 +75,7 @@ static void buttons_task(void *arg)
                 if (raw_pressed) {
                     b->press_since_us = now;
                     b->long_sent = false;
+                    emit((btn_event_t)(BTN_EVT_UP_PRESS + i));
                 } else {
                     if (!b->long_sent) {
                         emit((btn_event_t)(BTN_EVT_UP + i));
