@@ -739,7 +739,6 @@ static uint32_t s_pp_pos;
 static uint32_t s_apple_mix;
 static uint32_t s_fp_pos;
 static uint32_t s_ss_pos;
-static uint32_t s_auto_pos;
 
 static const struct ble_gap_adv_params s_adv_params = {
     .conn_mode = BLE_GAP_CONN_MODE_UND,
@@ -1038,9 +1037,6 @@ static int build_payload(ble_spam_mode_t mode, uint8_t *out, char *name, size_t 
         return build_fastpair_payload(BLE_MODE_ANDROID, out, name, name_len);
     }
     if (mode == BLE_MODE_AUTO) {
-        if ((s_auto_pos++ & 1) == 0) {
-            return build_samsung_easysetup(out, name, name_len, s_ss_pos++);
-        }
         return build_android_auto_payload(out, name, name_len);
     }
     if (mode == BLE_MODE_GOOGLE) {
@@ -1539,7 +1535,6 @@ static void start_spam(ble_spam_mode_t mode, bool targeted, const ble_addr_t *ta
     s_apple_mix = 0;
     s_fp_pos = 0;
     s_ss_pos = 0;
-    s_auto_pos = 0;
     s_view = BLE_VIEW_SPAM;
 
     draw_status();
