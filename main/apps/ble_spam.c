@@ -1231,9 +1231,9 @@ static void spam_task(void *arg)
         if (targeted) {
             dwell_ms = 100;
         } else if (s_mode == BLE_MODE_IPHONE) {
-            dwell_ms = 75;
-        } else if (s_mode == BLE_MODE_APPLE) {
             dwell_ms = 50;
+        } else if (s_mode == BLE_MODE_APPLE) {
+            dwell_ms = 40;
         } else if (s_mode == BLE_MODE_ANDROID || s_mode == BLE_MODE_ANDROID_ALL || s_mode == BLE_MODE_GOOGLE || s_mode == BLE_MODE_XIAOMI) {
             dwell_ms = 100;
         } else if (s_mode == BLE_MODE_AUTO) {
