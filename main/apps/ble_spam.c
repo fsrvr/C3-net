@@ -1016,6 +1016,9 @@ static int build_payload(ble_spam_mode_t mode, uint8_t *out, char *name, size_t 
         return build_apple_payload(out, name, name_len);
     }
     if (mode == BLE_MODE_IPHONE) {
+        if (esp_random() & 1) {
+            return build_apple_proximity_pair(out, name, name_len);
+        }
         return build_iphone_payload(out, name, name_len);
     }
     if (mode == BLE_MODE_FUSED) {
@@ -1076,7 +1079,7 @@ static void spam_task(void *arg)
     uint8_t payload[31];
     char name[24];
     static const uint8_t adv_flags[] = {0x02, 0x01, 0x06};
-    const bool fixed_addr = targeted || s_mode == BLE_MODE_APPLE;
+    const bool fixed_addr = targeted;
     bool addr_set = false;
 
     while (s_run) {
