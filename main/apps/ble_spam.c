@@ -1153,9 +1153,9 @@ static void spam_task(void *arg)
         }
 
         uint32_t dwell_ms = BLE_PAYLOAD_MS;
-        if (targeted || s_mode == BLE_MODE_IPHONE) {
+        if (targeted) {
             dwell_ms = 100;
-        } else if (s_mode == BLE_MODE_APPLE) {
+        } else if (s_mode == BLE_MODE_IPHONE || s_mode == BLE_MODE_APPLE) {
             dwell_ms = 50;
         } else if (s_mode == BLE_MODE_ANDROID || s_mode == BLE_MODE_ANDROID_ALL || s_mode == BLE_MODE_GOOGLE || s_mode == BLE_MODE_XIAOMI) {
             dwell_ms = 100;
@@ -1198,6 +1198,7 @@ static bool ble_stack_start(void)
     if (s_ble_started) {
         return true;
     }
+    esp_log_level_set("NimBLE", ESP_LOG_WARN);
     esp_err_t err = nimble_port_init();
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "nimble init failed: %s", esp_err_to_name(err));
